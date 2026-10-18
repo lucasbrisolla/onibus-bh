@@ -81,7 +81,8 @@ async function prepareDesignFixture(
     const pathname = new URL(route.request().url()).pathname;
     let body: unknown = {};
 
-    if (pathname === '/api/paradas/13566/previsoes') body = { predictions: [prediction, secondPrediction] };
+    if (pathname === '/api/paradas/13566/previsoes')
+      body = { predictions: [prediction, secondPrediction] };
     else if (pathname === '/api/itinerarios/53564') body = { route: routePoints };
     else if (pathname === '/api/itinerarios/53564/veiculos') body = { vehicles };
     else if (pathname.includes('/mobilibus/projetos/501/pontos')) body = { stops: [] };
@@ -117,9 +118,7 @@ function composite(
 function luminance(color: [number, number, number, number]): number {
   const linear = color.slice(0, 3).map(channel => {
     const normalized = channel / 255;
-    return normalized <= 0.04045
-      ? normalized / 12.92
-      : ((normalized + 0.055) / 1.055) ** 2.4;
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
 }
@@ -150,7 +149,7 @@ async function expandMobileSheet(page: Page, selector: string): Promise<void> {
   for (let index = 1; index <= 12; index += 1) {
     await browserSession.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{ id: 1, x, y: startY - (120 * index / 12) }],
+      touchPoints: [{ id: 1, x, y: startY - (120 * index) / 12 }],
     });
     await page.waitForTimeout(16);
   }
@@ -190,39 +189,45 @@ async function expectPredictionIconContrast(
   const badges = page.locator('[data-contrast-check="non-text"]:visible');
   await expect(badges).toHaveCount(2);
 
-  const renderedIcons = await badges.evaluateAll(elements => elements.map(element => {
-    const svg = element.querySelector('svg');
-    if (!svg) throw new Error('Badge de ônibus sem ícone SVG.');
-    const badgeStyle = getComputedStyle(element);
-    const iconStyle = getComputedStyle(svg);
-    const card = element.closest('.prediction-card');
-    const opacityChain: number[] = [];
-    let ancestor: Element | null = svg;
-    while (ancestor) {
-      opacityChain.push(Number(getComputedStyle(ancestor).opacity));
-      if (ancestor.classList.contains('app-theme')) break;
-      ancestor = ancestor.parentElement;
-    }
-    return {
-      isNext: card?.classList.contains('is-next') ?? false,
-      background: badgeStyle.backgroundColor,
-      foreground: iconStyle.stroke === 'none'
-        ? iconStyle.fill
-        : iconStyle.stroke.toLowerCase() === 'currentcolor'
-          ? iconStyle.color
-          : iconStyle.stroke,
-      opacityChain,
-      display: iconStyle.display,
-      visibility: iconStyle.visibility,
-    };
-  }));
+  const renderedIcons = await badges.evaluateAll(elements =>
+    elements.map(element => {
+      const svg = element.querySelector('svg');
+      if (!svg) throw new Error('Badge de ônibus sem ícone SVG.');
+      const badgeStyle = getComputedStyle(element);
+      const iconStyle = getComputedStyle(svg);
+      const card = element.closest('.prediction-card');
+      const opacityChain: number[] = [];
+      let ancestor: Element | null = svg;
+      while (ancestor) {
+        opacityChain.push(Number(getComputedStyle(ancestor).opacity));
+        if (ancestor.classList.contains('app-theme')) break;
+        ancestor = ancestor.parentElement;
+      }
+      return {
+        isNext: card?.classList.contains('is-next') ?? false,
+        background: badgeStyle.backgroundColor,
+        foreground:
+          iconStyle.stroke === 'none'
+            ? iconStyle.fill
+            : iconStyle.stroke.toLowerCase() === 'currentcolor'
+              ? iconStyle.color
+              : iconStyle.stroke,
+        opacityChain,
+        display: iconStyle.display,
+        visibility: iconStyle.visibility,
+      };
+    }),
+  );
 
   expect(renderedIcons.some(icon => icon.isNext)).toBe(true);
   expect(renderedIcons.some(icon => !icon.isNext)).toBe(true);
   for (const icon of renderedIcons) {
     expect(icon.display).not.toBe('none');
     expect(icon.visibility).not.toBe('hidden');
-    expect(icon.opacityChain.every(opacity => opacity >= 0.99), JSON.stringify(icon)).toBe(true);
+    expect(
+      icon.opacityChain.every(opacity => opacity >= 0.99),
+      JSON.stringify(icon),
+    ).toBe(true);
     const background = parseCssColor(icon.background);
     const foreground = parseCssColor(icon.foreground);
     expect(background[3], JSON.stringify(icon)).toBeGreaterThanOrEqual(0.99);
@@ -238,18 +243,20 @@ async function expectVehicleTooltipContrast(page: Page): Promise<void> {
   await expect(tooltips.first()).toBeVisible();
   await expect(tooltips.first()).toContainText('8350');
 
-  const styles = await tooltips.evaluateAll(elements => elements.map(element => {
-    const computed = getComputedStyle(element);
-    return {
-      background: computed.backgroundColor,
-      color: computed.color,
-      opacity: computed.opacity,
-      display: computed.display,
-      visibility: computed.visibility,
-    };
-  }));
-  const renderedTooltips = styles.filter(style =>
-    style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0,
+  const styles = await tooltips.evaluateAll(elements =>
+    elements.map(element => {
+      const computed = getComputedStyle(element);
+      return {
+        background: computed.backgroundColor,
+        color: computed.color,
+        opacity: computed.opacity,
+        display: computed.display,
+        visibility: computed.visibility,
+      };
+    }),
+  );
+  const renderedTooltips = styles.filter(
+    style => style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0,
   );
   expect(renderedTooltips.length).toBeGreaterThan(0);
 
@@ -319,7 +326,10 @@ for (const theme of themes) {
         expect(colors.color).toBe(colors.token);
       }
 
-      await page.screenshot({ path: testInfo.outputPath(`${theme}-${section.id}.png`), fullPage: true });
+      await page.screenshot({
+        path: testInfo.outputPath(`${theme}-${section.id}.png`),
+        fullPage: true,
+      });
     });
   }
 
@@ -330,7 +340,9 @@ for (const theme of themes) {
 
   // Falhas mobile cobertas: a navegação muda os itens visíveis; o painel pode cortar
   // conteúdo no estado half; e menus responsivos escondem páginas em “Mais opções”.
-  test(`ícones dos ônibus mantêm contraste no mobile no tema ${theme}`, async ({ page }, testInfo) => {
+  test(`ícones dos ônibus mantêm contraste no mobile no tema ${theme}`, async ({
+    page,
+  }, testInfo) => {
     await prepareDesignFixture(page, theme, 'mobile');
     await expandMobileSheet(page, '.mobile-bottom-sheet');
     await expectPredictionIconContrast(page, theme);
@@ -353,7 +365,10 @@ for (const theme of themes) {
         .exclude('.leaflet-tile-pane')
         .analyze();
       expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
-      await page.screenshot({ path: testInfo.outputPath(`${theme}-mobile-${section.id}.png`), fullPage: true });
+      await page.screenshot({
+        path: testInfo.outputPath(`${theme}-mobile-${section.id}.png`),
+        fullPage: true,
+      });
     });
   }
 

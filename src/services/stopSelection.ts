@@ -70,13 +70,11 @@ function distinctStops(stops: SelectableStop[]): SelectableStop[] {
   });
 }
 
-export function createStopSelection(
-  dependencies: StopSelectionDependencies,
-): StopSelection {
+export function createStopSelection(dependencies: StopSelectionDependencies): StopSelection {
   let selectedStopCode = normalizeCode(dependencies.initialSelectedStopCode);
   let selectedStopSnapshot: SelectableStop | null = null;
 
-  let loadedFavorites: FavoriteStop[] = [];
+  let loadedFavorites: FavoriteStop[];
   try {
     loadedFavorites = dependencies.favorites.load();
   } catch {

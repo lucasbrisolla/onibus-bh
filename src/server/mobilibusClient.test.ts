@@ -187,7 +187,9 @@ describe('createMobilibusClient', () => {
   });
 
   it('traduz payload de catálogo inválido em erro de upstream', async () => {
-    const client = createMobilibusClient({ transport: createTransport(jsonResponse({ routes: [] })) });
+    const client = createMobilibusClient({
+      transport: createTransport(jsonResponse({ routes: [] })),
+    });
 
     await expect(client.searchLines('28')).rejects.toBeInstanceOf(BadGatewayError);
   });
@@ -320,9 +322,7 @@ describe('createMobilibusClient', () => {
 
     const timeoutClient = createMobilibusClient({
       timeoutMs: 1,
-      transport: vi.fn(
-        () => new Promise<MobilibusHttpResponse>(() => {}),
-      ),
+      transport: vi.fn(() => new Promise<MobilibusHttpResponse>(() => {})),
     });
     await expect(timeoutClient.searchLines('28')).rejects.toBeInstanceOf(GatewayTimeoutError);
   });
@@ -392,9 +392,9 @@ describe('createMobilibusClient', () => {
     const invalidClient = createMobilibusClient({
       transport: createTransport(jsonResponse({ stops: 'invalid' })),
     });
-    await expect(invalidClient.getStopsInTile(501, { x: 6192, y: 9117, zoom: 16 })).rejects.toBeInstanceOf(
-      BadGatewayError,
-    );
+    await expect(
+      invalidClient.getStopsInTile(501, { x: 6192, y: 9117, zoom: 16 }),
+    ).rejects.toBeInstanceOf(BadGatewayError);
   });
 
   it('normaliza partidas do ponto e separa posição em tempo real de programação', async () => {
@@ -454,10 +454,7 @@ describe('createMobilibusClient', () => {
       clock: { now: () => now },
     });
 
-    await Promise.all([
-      client.getDepartures(501, 15192689),
-      client.getDepartures(501, 15192689),
-    ]);
+    await Promise.all([client.getDepartures(501, 15192689), client.getDepartures(501, 15192689)]);
     expect(transport).toHaveBeenCalledOnce();
 
     now += 15 * 1000 - 1;

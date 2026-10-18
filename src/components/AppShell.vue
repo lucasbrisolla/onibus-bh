@@ -1,16 +1,23 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core';
-import { BusFront, History, LayoutDashboard, MapPinned, MoonStar, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Star, Sun } from '@lucide/vue';
+import {
+  BusFront,
+  History,
+  LayoutDashboard,
+  MapPinned,
+  MoonStar,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Star,
+  Sun,
+} from '@lucide/vue';
 import { computed, ref, toRefs } from 'vue';
 import type { NearbyStop } from '../domain/types';
 
 export type DashboardSection =
-  | 'monitoramento'
-  | 'mapa'
-  | 'linhas'
-  | 'favoritos'
-  | 'historico'
-  | 'configuracoes';
+  'monitoramento' | 'mapa' | 'linhas' | 'favoritos' | 'historico' | 'configuracoes';
 
 const props = defineProps<{
   lastUpdated: string | null;
@@ -20,7 +27,8 @@ const props = defineProps<{
   searchResults: NearbyStop[];
   themeMode: 'light' | 'dark';
 }>();
-const { lastUpdated, isLoading, activeSection, searchQuery, searchResults, themeMode } = toRefs(props);
+const { lastUpdated, isLoading, activeSection, searchQuery, searchResults, themeMode } =
+  toRefs(props);
 
 const emit = defineEmits<{
   navigate: [section: DashboardSection];
@@ -71,10 +79,11 @@ const mobileMoreItems = navItems.filter(
 const isMoreSectionActive = computed(() =>
   mobileMoreItems.some(item => item.id === activeSection.value),
 );
-const showSearch = computed(() =>
-  activeSection.value === 'mapa' ||
-  activeSection.value === 'monitoramento' ||
-  activeSection.value === 'linhas',
+const showSearch = computed(
+  () =>
+    activeSection.value === 'mapa' ||
+    activeSection.value === 'monitoramento' ||
+    activeSection.value === 'linhas',
 );
 
 function navigateTo(section: DashboardSection) {
@@ -112,8 +121,15 @@ function closeMoreMenuOutside(event: PointerEvent) {
       v-show="isSidebarOpen"
       class="sidebar tw:flex tw:min-w-0 tw:flex-col tw:gap-8 tw:bg-[#0f2e2c] tw:p-[26px_18px] tw:text-[#f9fafb] tw:max-[920px]:hidden tw:dark:bg-bh-surface-1"
     >
-      <a class="brand tw:inline-flex tw:items-center tw:gap-2.5 tw:text-[1.18rem] tw:text-inherit tw:no-underline" href="#" aria-label="Ônibus BH">
-        <span class="brand-icon tw:grid tw:size-[30px] tw:place-items-center tw:rounded-lg tw:bg-bh-primary tw:text-bh-on-primary" aria-hidden="true">
+      <a
+        class="brand tw:inline-flex tw:items-center tw:gap-2.5 tw:text-[1.18rem] tw:text-inherit tw:no-underline"
+        href="#"
+        aria-label="Ônibus BH"
+      >
+        <span
+          class="brand-icon tw:grid tw:size-[30px] tw:place-items-center tw:rounded-lg tw:bg-bh-primary tw:text-bh-on-primary"
+          aria-hidden="true"
+        >
           <BusFront class="tw:size-[18px] tw:stroke-[2.2]" />
         </span>
         <strong>Ônibus BH</strong>
@@ -125,13 +141,19 @@ function closeMoreMenuOutside(event: PointerEvent) {
           :key="item.id"
           type="button"
           class="tw:flex tw:items-center tw:gap-2.5 tw:border-0 tw:p-3 tw:text-left tw:transition-colors tw:duration-[160ms]"
-          :class="item.id === activeSection
-            ? 'tw:bg-bh-primary tw:text-bh-on-primary'
-            : 'tw:bg-transparent tw:text-[#99f6e4]'"
+          :class="
+            item.id === activeSection
+              ? 'tw:bg-bh-primary tw:text-bh-on-primary'
+              : 'tw:bg-transparent tw:text-[#99f6e4]'
+          "
           :aria-current="item.id === activeSection ? 'page' : undefined"
           @click="navigateTo(item.id)"
         >
-          <component :is="item.icon" class="tw:shrink-0 tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
+          <component
+            :is="item.icon"
+            class="tw:shrink-0 tw:size-[18px] tw:stroke-[2.2]"
+            aria-hidden="true"
+          />
           {{ item.label }}
         </button>
       </nav>
@@ -145,11 +167,22 @@ function closeMoreMenuOutside(event: PointerEvent) {
         @click="emit('toggleTheme')"
       >
         <span class="tw:inline-flex tw:items-center tw:gap-2.5">
-          <component :is="themeMode === 'dark' ? MoonStar : Sun" class="tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
+          <component
+            :is="themeMode === 'dark' ? MoonStar : Sun"
+            class="tw:size-[18px] tw:stroke-[2.2]"
+            aria-hidden="true"
+          />
           Modo escuro
         </span>
-        <span class="tw:inline-flex tw:w-11 tw:shrink-0 tw:items-center tw:rounded-full tw:bg-[#667085] tw:p-[3px] tw:transition-colors" :class="themeMode === 'dark' ? 'tw:bg-[#0d9488]' : ''" aria-hidden="true">
-          <span class="tw:size-[18px] tw:translate-x-0 tw:rounded-full tw:bg-white tw:shadow-sm tw:transition-transform" :class="themeMode === 'dark' ? 'tw:translate-x-5' : ''"></span>
+        <span
+          class="tw:inline-flex tw:w-11 tw:shrink-0 tw:items-center tw:rounded-full tw:bg-[#667085] tw:p-[3px] tw:transition-colors"
+          :class="themeMode === 'dark' ? 'tw:bg-[#0d9488]' : ''"
+          aria-hidden="true"
+        >
+          <span
+            class="tw:size-[18px] tw:translate-x-0 tw:rounded-full tw:bg-white tw:shadow-sm tw:transition-transform"
+            :class="themeMode === 'dark' ? 'tw:translate-x-5' : ''"
+          ></span>
         </span>
       </button>
 
@@ -157,9 +190,11 @@ function closeMoreMenuOutside(event: PointerEvent) {
         class="sidebar-footer tw:mt-auto tw:flex tw:items-center tw:gap-2.5 tw:border-t tw:border-[var(--bh-focus-16)] tw:pt-[18px] tw:text-[0.86rem] tw:font-semibold tw:text-[#c7d7d4]"
         role="status"
         aria-live="polite"
-        :aria-label="lastUpdated
-          ? `${isLoading ? 'Atualizando' : 'Ao vivo'}, atualizado às ${lastUpdated}`
-          : 'Aguardando a primeira atualização'"
+        :aria-label="
+          lastUpdated
+            ? `${isLoading ? 'Atualizando' : 'Ao vivo'}, atualizado às ${lastUpdated}`
+            : 'Aguardando a primeira atualização'
+        "
         :title="lastUpdated ? `Atualizado às ${lastUpdated}` : 'Aguardando a primeira atualização'"
       >
         <span
@@ -177,7 +212,11 @@ function closeMoreMenuOutside(event: PointerEvent) {
     >
       <header
         class="topbar tw:z-[900] tw:grid tw:items-center tw:gap-4 tw:border-b tw:border-[#e4e7ec] tw:bg-[var(--bh-glass-white-88)] tw:px-[22px] tw:py-[18px] tw:backdrop-blur-[16px] tw:max-[920px]:grid-cols-1 tw:max-[920px]:px-3.5 tw:max-[920px]:py-3 tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb]"
-        :class="showSearch ? 'tw:grid-cols-[auto_minmax(240px,420px)_auto]' : 'tw:grid-cols-[auto_minmax(0,1fr)]'"
+        :class="
+          showSearch
+            ? 'tw:grid-cols-[auto_minmax(240px,420px)_auto]'
+            : 'tw:grid-cols-[auto_minmax(0,1fr)]'
+        "
       >
         <button
           type="button"
@@ -185,15 +224,20 @@ function closeMoreMenuOutside(event: PointerEvent) {
           :aria-label="isSidebarOpen ? 'Recolher sidebar' : 'Abrir sidebar'"
           @click="toggleSidebar"
         >
-          <PanelLeftClose v-if="isSidebarOpen" class="tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
+          <PanelLeftClose
+            v-if="isSidebarOpen"
+            class="tw:size-[18px] tw:stroke-[2.2]"
+            aria-hidden="true"
+          />
           <PanelLeftOpen v-else class="tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
         </button>
         <label v-if="showSearch" class="search-box tw:relative tw:max-[920px]:hidden">
           <span class="tw:sr-only">Buscar parada ou endereço</span>
           <input
-            :class="themeMode === 'dark'
-              ? 'tw:border-[#28514d] tw:bg-[#0f2423] tw:text-[#e5e7eb]'
-              : 'tw:border-[#d0d5dd] tw:bg-[#f2f4f7] tw:text-bh-text'
+            :class="
+              themeMode === 'dark'
+                ? 'tw:border-[#28514d] tw:bg-[#0f2423] tw:text-[#e5e7eb]'
+                : 'tw:border-[#d0d5dd] tw:bg-[#f2f4f7] tw:text-bh-text'
             "
             :value="searchQuery"
             placeholder="Buscar parada ou endereço"
@@ -208,16 +252,27 @@ function closeMoreMenuOutside(event: PointerEvent) {
               :key="stop.code"
               type="button"
               class="tw:grid tw:gap-[3px] tw:border-0 tw:p-[10px_12px] tw:text-left"
-              :class="themeMode === 'dark'
-                ? 'tw:bg-bh-surface-inset tw:hover:bg-bh-surface-3'
-                : 'tw:bg-[#f9fafb] tw:hover:bg-[#f2f4f7]'
+              :class="
+                themeMode === 'dark'
+                  ? 'tw:bg-bh-surface-inset tw:hover:bg-bh-surface-3'
+                  : 'tw:bg-[#f9fafb] tw:hover:bg-[#f2f4f7]'
               "
               @click="emit('selectStop', stop)"
             >
-              <strong class="tw:text-bh-primary-hover tw:dark:text-[#5eead4]">{{ stop.publicCode || stop.code }}</strong>
-              <span class="tw:m-0 tw:text-bh-muted tw:text-[0.82rem] tw:font-semibold tw:dark:text-[#9eb7b4]">{{ stop.description }}</span>
+              <strong class="tw:text-bh-primary-hover tw:dark:text-[#5eead4]">{{
+                stop.publicCode || stop.code
+              }}</strong>
+              <span
+                class="tw:m-0 tw:text-bh-muted tw:text-[0.82rem] tw:font-semibold tw:dark:text-[#9eb7b4]"
+                >{{ stop.description }}</span
+              >
             </button>
-            <p v-if="searchResults.length === 0" class="tw:m-0 tw:text-bh-muted tw:text-[0.82rem] tw:font-semibold tw:dark:text-[#9eb7b4]">Nenhum ponto carregado encontrado.</p>
+            <p
+              v-if="searchResults.length === 0"
+              class="tw:m-0 tw:text-bh-muted tw:text-[0.82rem] tw:font-semibold tw:dark:text-[#9eb7b4]"
+            >
+              Nenhum ponto carregado encontrado.
+            </p>
           </div>
         </label>
       </header>
@@ -242,11 +297,19 @@ function closeMoreMenuOutside(event: PointerEvent) {
             :key="item.id"
             type="button"
             class="tw:flex tw:min-h-11 tw:items-center tw:gap-3 tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-3 tw:text-left tw:text-[0.9rem] tw:font-semibold tw:text-[#344054] tw:transition-colors tw:hover:bg-[#f2f4f7] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:text-[#c7d7d4] tw:dark:hover:bg-bh-surface-3"
-            :class="item.id === activeSection ? 'tw:bg-[#f0fdfa] tw:text-[#0f766e] tw:dark:bg-[#134e4a] tw:dark:text-[#5eead4]' : ''"
+            :class="
+              item.id === activeSection
+                ? 'tw:bg-[#f0fdfa] tw:text-[#0f766e] tw:dark:bg-[#134e4a] tw:dark:text-[#5eead4]'
+                : ''
+            "
             :aria-current="item.id === activeSection ? 'page' : undefined"
             @click="navigateTo(item.id)"
           >
-            <component :is="item.icon" class="tw:size-[18px] tw:shrink-0 tw:stroke-[2.2]" aria-hidden="true" />
+            <component
+              :is="item.icon"
+              class="tw:size-[18px] tw:shrink-0 tw:stroke-[2.2]"
+              aria-hidden="true"
+            />
             {{ item.label }}
           </button>
           <div class="tw:my-1 tw:border-t tw:border-[#e4e7ec] tw:dark:border-[#28514d]"></div>
@@ -259,11 +322,22 @@ function closeMoreMenuOutside(event: PointerEvent) {
             @click="emit('toggleTheme')"
           >
             <span class="tw:inline-flex tw:items-center tw:gap-3">
-              <component :is="themeMode === 'dark' ? MoonStar : Sun" class="tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
+              <component
+                :is="themeMode === 'dark' ? MoonStar : Sun"
+                class="tw:size-[18px] tw:stroke-[2.2]"
+                aria-hidden="true"
+              />
               Modo escuro
             </span>
-            <span class="tw:inline-flex tw:w-11 tw:shrink-0 tw:items-center tw:rounded-full tw:bg-[#667085] tw:p-[3px] tw:transition-colors" :class="themeMode === 'dark' ? 'tw:bg-[#0d9488]' : ''" aria-hidden="true">
-              <span class="tw:size-[18px] tw:translate-x-0 tw:rounded-full tw:bg-white tw:shadow-sm tw:transition-transform" :class="themeMode === 'dark' ? 'tw:translate-x-5' : ''"></span>
+            <span
+              class="tw:inline-flex tw:w-11 tw:shrink-0 tw:items-center tw:rounded-full tw:bg-[#667085] tw:p-[3px] tw:transition-colors"
+              :class="themeMode === 'dark' ? 'tw:bg-[#0d9488]' : ''"
+              aria-hidden="true"
+            >
+              <span
+                class="tw:size-[18px] tw:translate-x-0 tw:rounded-full tw:bg-white tw:shadow-sm tw:transition-transform"
+                :class="themeMode === 'dark' ? 'tw:translate-x-5' : ''"
+              ></span>
             </span>
           </button>
         </div>
@@ -285,12 +359,16 @@ function closeMoreMenuOutside(event: PointerEvent) {
           :aria-current="item.id === activeSection ? 'page' : undefined"
           @click="navigateTo(item.id)"
         >
-          <component :is="item.icon" class="tw:shrink-0 tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
+          <component
+            :is="item.icon"
+            class="tw:shrink-0 tw:size-[18px] tw:stroke-[2.2]"
+            aria-hidden="true"
+          />
           {{ item.label }}
         </button>
         <button
-          type="button"
           ref="moreToggleRef"
+          type="button"
           class="mobile-more-toggle tw:flex tw:min-h-[58px] tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:border-0 tw:bg-transparent tw:px-1 tw:py-2 tw:text-center tw:text-[0.76rem] tw:font-semibold tw:text-[#475467] tw:transition-colors tw:focus-visible:outline-2 tw:focus-visible:outline-offset-[-3px] tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:text-[#c7d7d4]"
           :class="[
             { active: isMoreMenuOpen || isMoreSectionActive },

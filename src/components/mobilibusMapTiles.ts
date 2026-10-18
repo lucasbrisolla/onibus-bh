@@ -9,7 +9,8 @@ function tileFromLatLng(latitude: number, longitude: number, zoom: number): Mobi
   const latitudeRadians = (latitude * Math.PI) / 180;
   const x = Math.floor(((longitude + 180) / 360) * scale);
   const y = Math.floor(
-    ((1 - Math.log(Math.tan(latitudeRadians) + 1 / Math.cos(latitudeRadians)) / Math.PI) / 2) * scale,
+    ((1 - Math.log(Math.tan(latitudeRadians) + 1 / Math.cos(latitudeRadians)) / Math.PI) / 2) *
+      scale,
   );
 
   return { x, y, zoom };

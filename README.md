@@ -50,6 +50,7 @@ O Vite inclui no bundle do navegador os valores `VITE_*` usados pelo frontend. U
 
 ```sh
 npm run lint
+npm run format
 npm run test
 npm run build
 ```

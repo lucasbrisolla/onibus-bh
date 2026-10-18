@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import MonitoringPanel from './MonitoringPanel.vue';
-import type { AlertSettings, NearbyStop, Prediction, PredictionAlertRequest } from '../domain/types';
+import type {
+  AlertSettings,
+  NearbyStop,
+  Prediction,
+  PredictionAlertRequest,
+} from '../domain/types';
 import type { PermissionState } from '../services/notificationService';
 import MobilePanelSheet from './MobilePanelSheet.vue';
 
@@ -29,7 +34,11 @@ defineEmits<{
 </script>
 
 <template>
-  <MobilePanelSheet class="mobile-bottom-sheet" panel-name="de monitoramento" :theme-mode="themeMode">
+  <MobilePanelSheet
+    class="mobile-bottom-sheet"
+    panel-name="de monitoramento"
+    :theme-mode="themeMode"
+  >
     <MonitoringPanel
       class="tw:max-[920px]:min-h-0"
       :theme-mode="themeMode"

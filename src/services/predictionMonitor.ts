@@ -272,7 +272,8 @@ export function createPredictionMonitor(
         state.predictions = [];
         state.selectedPredictionId = null;
         state.lastUpdated = null;
-        state.statusMessage = error instanceof Error ? error.message : 'Erro ao consultar previsões.';
+        state.statusMessage =
+          error instanceof Error ? error.message : 'Erro ao consultar previsões.';
         emitContext();
       } finally {
         if (request !== null && activeRequest === request) {

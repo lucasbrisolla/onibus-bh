@@ -20,13 +20,15 @@ const lineCodeCollator = new Intl.Collator('pt-BR', { numeric: true, sensitivity
 const nextPredictionId = computed(() => {
   const nextPrediction = props.predictions
     .filter(prediction => Number.isFinite(prediction.minutes))
-    .reduce<Prediction | null>((nearest, prediction) => (
-      nearest === null || prediction.minutes < nearest.minutes ? prediction : nearest
-    ), null);
+    .reduce<Prediction | null>(
+      (nearest, prediction) =>
+        nearest === null || prediction.minutes < nearest.minutes ? prediction : nearest,
+      null,
+    );
 
   return nextPrediction?.id ?? null;
 });
-const orderedPredictions = computed(() => (
+const orderedPredictions = computed(() =>
   props.predictions
     .map((prediction, originalIndex) => ({ prediction, originalIndex }))
     .sort((left, right) => {
@@ -38,13 +40,17 @@ const orderedPredictions = computed(() => (
         return lineComparison;
       }
 
-      const leftMinutes = Number.isFinite(left.prediction.minutes) ? left.prediction.minutes : Number.POSITIVE_INFINITY;
-      const rightMinutes = Number.isFinite(right.prediction.minutes) ? right.prediction.minutes : Number.POSITIVE_INFINITY;
+      const leftMinutes = Number.isFinite(left.prediction.minutes)
+        ? left.prediction.minutes
+        : Number.POSITIVE_INFINITY;
+      const rightMinutes = Number.isFinite(right.prediction.minutes)
+        ? right.prediction.minutes
+        : Number.POSITIVE_INFINITY;
 
       return leftMinutes - rightMinutes || left.originalIndex - right.originalIndex;
     })
-    .map(({ prediction }) => prediction)
-));
+    .map(({ prediction }) => prediction),
+);
 
 function closeContextMenu() {
   contextMenu.value = null;
@@ -63,8 +69,8 @@ function openContextMenu(event: MouseEvent | KeyboardEvent, prediction: Predicti
 
   const target = event.currentTarget as HTMLElement | null;
   const targetRect = target?.getBoundingClientRect();
-  const rawX = 'clientX' in event && event.clientX > 0 ? event.clientX : targetRect?.left ?? 0;
-  const rawY = 'clientY' in event && event.clientY > 0 ? event.clientY : targetRect?.bottom ?? 0;
+  const rawX = 'clientX' in event && event.clientX > 0 ? event.clientX : (targetRect?.left ?? 0);
+  const rawY = 'clientY' in event && event.clientY > 0 ? event.clientY : (targetRect?.bottom ?? 0);
   const menuWidth = 248;
   const menuHeight = prediction.variant === 'not-applicable' ? 116 : 156;
 
@@ -129,9 +135,12 @@ function formatDisplayText(value: string): string {
     return value;
   }
 
-  return value.toLocaleLowerCase('pt-BR').replace(/\p{L}[\p{L}\p{M}]*/gu, word =>
-    word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1),
-  );
+  return value
+    .toLocaleLowerCase('pt-BR')
+    .replace(
+      /\p{L}[\p{L}\p{M}]*/gu,
+      word => word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1),
+    );
 }
 
 function describePredictionForScreenReader(prediction: Prediction, isNext = false): string {
@@ -168,7 +177,9 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
                 : '',
           ]"
           :aria-pressed="prediction.id === selectedPredictionId"
-          :aria-label="describePredictionForScreenReader(prediction, prediction.id === nextPredictionId)"
+          :aria-label="
+            describePredictionForScreenReader(prediction, prediction.id === nextPredictionId)
+          "
           title="Clique com o botão direito para criar um alerta"
           @click="selectPrediction(prediction)"
           @contextmenu="openContextMenu($event, prediction)"
@@ -176,9 +187,11 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
         >
           <div
             class="bus-token tw:grid tw:size-[26px] tw:place-items-center tw:rounded-lg tw:max-[920px]:size-[30px]"
-            :class="prediction.id === nextPredictionId
-              ? 'tw:bg-bh-primary tw:text-bh-on-primary tw:min-[921px]:size-[30px]'
-              : 'tw:bg-bh-highlight tw:text-bh-primary-hover'"
+            :class="
+              prediction.id === nextPredictionId
+                ? 'tw:bg-bh-primary tw:text-bh-on-primary tw:min-[921px]:size-[30px]'
+                : 'tw:bg-bh-highlight tw:text-bh-primary-hover'
+            "
             data-contrast-check="non-text"
             aria-hidden="true"
           >
@@ -186,7 +199,11 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
           </div>
           <div class="prediction-main tw:grid tw:min-w-0 tw:gap-0.5">
             <div class="prediction-line tw:flex tw:min-w-0 tw:items-center tw:gap-2">
-              <strong class="tw:text-[0.98rem] tw:dark:text-[#f9fafb] tw:max-[920px]:text-[0.95rem]" :class="index === 0 ? 'tw:text-[#0f766e] tw:dark:text-[#99f6e4]' : ''">{{ prediction.lineCode }}</strong>
+              <strong
+                class="tw:text-[0.98rem] tw:dark:text-[#f9fafb] tw:max-[920px]:text-[0.95rem]"
+                :class="index === 0 ? 'tw:text-[#0f766e] tw:dark:text-[#99f6e4]' : ''"
+                >{{ prediction.lineCode }}</strong
+              >
               <span
                 v-if="prediction.variant === 'nao-direto'"
                 class="variant-pill variant-pill--nao-direto tw:rounded-full tw:bg-[#fff7ed] tw:px-[7px] tw:py-[2px] tw:text-[0.68rem] tw:font-black tw:uppercase tw:text-[#c2410c] tw:dark:bg-[#431f13] tw:dark:text-[#fdba74]"
@@ -194,12 +211,18 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
                 {{ describeVariant(prediction.variant) }}
               </span>
             </div>
-            <span class="prediction-destination tw:line-clamp-2 tw:text-bh-muted tw:text-[0.8rem] tw:dark:text-[#c7d7d4] tw:max-[920px]:text-[0.78rem]">
+            <span
+              class="prediction-destination tw:line-clamp-2 tw:text-bh-muted tw:text-[0.8rem] tw:dark:text-[#c7d7d4] tw:max-[920px]:text-[0.78rem]"
+            >
               {{ formatDisplayText(prediction.destination) }}
             </span>
           </div>
           <div class="prediction-time tw:grid tw:justify-items-end tw:gap-0.5 tw:whitespace-nowrap">
-            <span v-if="prediction.id === nextPredictionId" class="tw:text-[0.64rem] tw:font-extrabold tw:uppercase tw:tracking-[0.04em] tw:text-[#0f766e] tw:dark:text-[#99f6e4]">Próximo</span>
+            <span
+              v-if="prediction.id === nextPredictionId"
+              class="tw:text-[0.64rem] tw:font-extrabold tw:uppercase tw:tracking-[0.04em] tw:text-[#0f766e] tw:dark:text-[#99f6e4]"
+              >Próximo</span
+            >
             <strong
               class="tw:text-[#0f766e] tw:text-[1rem] tw:text-right tw:transition-colors tw:duration-200 tw:dark:text-[#5eead4] tw:max-[920px]:text-[0.92rem]"
               :class="[
@@ -228,12 +251,20 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
           :key="placeholder"
           class="tw:grid tw:grid-cols-[30px_minmax(0,1fr)_54px] tw:items-center tw:gap-2.5 tw:rounded-[10px] tw:border tw:border-[#e4e7ec] tw:bg-white tw:p-3 tw:dark:border-[#28514d] tw:dark:bg-bh-surface-2"
         >
-          <span class="tw:size-[30px] tw:animate-pulse tw:rounded-lg tw:bg-[#e4e7ec] tw:dark:bg-[#28514d]"></span>
+          <span
+            class="tw:size-[30px] tw:animate-pulse tw:rounded-lg tw:bg-[#e4e7ec] tw:dark:bg-[#28514d]"
+          ></span>
           <span class="tw:grid tw:gap-2">
-            <span class="tw:h-3.5 tw:w-16 tw:animate-pulse tw:rounded tw:bg-[#e4e7ec] tw:dark:bg-[#28514d]"></span>
-            <span class="tw:h-3 tw:w-4/5 tw:animate-pulse tw:rounded tw:bg-[#f2f4f7] tw:dark:bg-[#1f4a47]"></span>
+            <span
+              class="tw:h-3.5 tw:w-16 tw:animate-pulse tw:rounded tw:bg-[#e4e7ec] tw:dark:bg-[#28514d]"
+            ></span>
+            <span
+              class="tw:h-3 tw:w-4/5 tw:animate-pulse tw:rounded tw:bg-[#f2f4f7] tw:dark:bg-[#1f4a47]"
+            ></span>
           </span>
-          <span class="tw:h-5 tw:w-12 tw:animate-pulse tw:rounded tw:bg-[#f2f4f7] tw:dark:bg-[#1f4a47]"></span>
+          <span
+            class="tw:h-5 tw:w-12 tw:animate-pulse tw:rounded tw:bg-[#f2f4f7] tw:dark:bg-[#1f4a47]"
+          ></span>
         </li>
       </ul>
     </div>
@@ -254,13 +285,20 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
         role="menu"
         @pointerdown.stop
       >
-        <p class="tw:m-[2px_8px_4px] tw:text-[#667085] tw:text-[0.72rem] tw:font-extrabold" :class="props.themeMode === 'dark' ? 'tw:text-[#9eb7b4]' : ''">
+        <p
+          class="tw:m-[2px_8px_4px] tw:text-[#667085] tw:text-[0.72rem] tw:font-extrabold"
+          :class="props.themeMode === 'dark' ? 'tw:text-[#9eb7b4]' : ''"
+        >
           Opções para a linha {{ contextMenu.prediction.lineCode }}
         </p>
         <button
           type="button"
           class="tw:rounded-[7px] tw:border-0 tw:bg-transparent tw:px-2.5 tw:py-[9px] tw:text-left tw:text-[0.82rem] tw:font-bold tw:text-bh-text tw:hover:bg-bh-surface tw:hover:text-bh-primary-hover"
-          :class="props.themeMode === 'dark' ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]' : ''"
+          :class="
+            props.themeMode === 'dark'
+              ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]'
+              : ''
+          "
           role="menuitem"
           @click="createAlert('line')"
         >
@@ -270,7 +308,11 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
           v-if="contextMenu.prediction.variant !== 'not-applicable'"
           type="button"
           class="tw:rounded-[7px] tw:border-0 tw:bg-transparent tw:px-2.5 tw:py-[9px] tw:text-left tw:text-[0.82rem] tw:font-bold tw:text-bh-text tw:hover:bg-bh-surface tw:hover:text-bh-primary-hover"
-          :class="props.themeMode === 'dark' ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]' : ''"
+          :class="
+            props.themeMode === 'dark'
+              ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]'
+              : ''
+          "
           role="menuitem"
           @click="createAlert('variant')"
         >
@@ -279,7 +321,11 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
         <button
           type="button"
           class="tw:rounded-[7px] tw:border-0 tw:bg-transparent tw:px-2.5 tw:py-[9px] tw:text-left tw:text-[0.82rem] tw:font-bold tw:text-bh-text tw:hover:bg-bh-surface tw:hover:text-bh-primary-hover"
-          :class="props.themeMode === 'dark' ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]' : ''"
+          :class="
+            props.themeMode === 'dark'
+              ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]'
+              : ''
+          "
           role="menuitem"
           @click="selectPrediction(contextMenu.prediction)"
         >

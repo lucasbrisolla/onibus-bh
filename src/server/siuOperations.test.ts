@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type {
-  ApiContractOperations,
-  ApiContractResponse,
-} from './apiContractDispatcher';
+import type { ApiContractOperations, ApiContractResponse } from './apiContractDispatcher';
 import { dispatchApiRequest } from './apiContractDispatcher';
 import { createSiuOperations, type SiuJsonpTransport } from './siuOperations';
 
@@ -19,7 +16,9 @@ function createTransport(payload: unknown): {
   };
 }
 
-function withMobilibusOperations(siuOperations: ReturnType<typeof createSiuOperations>): ApiContractOperations {
+function withMobilibusOperations(
+  siuOperations: ReturnType<typeof createSiuOperations>,
+): ApiContractOperations {
   return {
     ...siuOperations,
     searchMobilibusLines: async () => [],

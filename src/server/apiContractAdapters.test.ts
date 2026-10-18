@@ -84,9 +84,7 @@ const mobilibusDepartures: MobilibusStopDepartures = {
   departures: [],
 };
 
-function createOperations(
-  overrides: Partial<ApiContractOperations> = {},
-): ApiContractOperations {
+function createOperations(overrides: Partial<ApiContractOperations> = {}): ApiContractOperations {
   return {
     checkSiuHealth: vi.fn(async () => ({ ok: true as const })),
     getLines: vi.fn(async () => ({ lines: ['8350'] })),

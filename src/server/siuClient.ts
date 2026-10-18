@@ -1,14 +1,7 @@
-import {
-  createJsonpTransport,
-  DEFAULT_JSONP_TIMEOUT_MS,
-} from './jsonpTransport.js';
+import { createJsonpTransport, DEFAULT_JSONP_TIMEOUT_MS } from './jsonpTransport.js';
 import { createSiuOperations } from './siuOperations.js';
 
-export {
-  createJsonpTransport,
-  DEFAULT_JSONP_TIMEOUT_MS,
-  SIU_BASE_URL,
-} from './jsonpTransport.js';
+export { createJsonpTransport, DEFAULT_JSONP_TIMEOUT_MS, SIU_BASE_URL } from './jsonpTransport.js';
 export type {
   JsonpRequestOptions,
   JsonpTransport,

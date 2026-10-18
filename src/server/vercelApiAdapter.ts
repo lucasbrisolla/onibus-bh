@@ -30,9 +30,7 @@ export function resolveVercelApiRequest(
   return dispatchApiRequest(toContractRequest(request), operations);
 }
 
-export function createVercelApiHandler(
-  operations: ApiContractOperations = defaultApiOperations,
-) {
+export function createVercelApiHandler(operations: ApiContractOperations = defaultApiOperations) {
   return async function handleVercelApiRequest(
     request: VercelApiRequest,
     response: VercelApiResponse,

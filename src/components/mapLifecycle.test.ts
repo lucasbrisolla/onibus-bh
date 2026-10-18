@@ -60,10 +60,12 @@ describe('createMapLifecycle', () => {
     const element = createMapElement();
     const invalidateSize = vi.spyOn(L.Map.prototype, 'invalidateSize');
     let triggerAnimationFrame: FrameRequestCallback | null = null;
-    const requestAnimationFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
-      triggerAnimationFrame = callback;
-      return 1;
-    });
+    const requestAnimationFrame = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        triggerAnimationFrame = callback;
+        return 1;
+      });
     let triggerResizeObserver: (() => void) | null = null;
     const disconnect = vi.fn();
 

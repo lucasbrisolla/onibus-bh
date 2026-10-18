@@ -23,16 +23,17 @@ function titleCase(value: string): string {
   const hasLetters = /\p{L}/u.test(value);
   const isAllCaps = hasLetters && value === value.toLocaleUpperCase('pt-BR');
   const normalized = isAllCaps
-    ? value.toLocaleLowerCase('pt-BR').replace(/\p{L}[\p{L}\p{M}]*/gu, word =>
-        word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1),
-      )
+    ? value
+        .toLocaleLowerCase('pt-BR')
+        .replace(
+          /\p{L}[\p{L}\p{M}]*/gu,
+          word => word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1),
+        )
     : value.trim();
 
   return normalized.replace(/\p{L}[\p{L}\p{M}]*/gu, word => {
     const accented = PORTUGUESE_ACCENTS[word.toLocaleLowerCase('pt-BR')];
-    return accented
-      ? accented.charAt(0).toLocaleUpperCase('pt-BR') + accented.slice(1)
-      : word;
+    return accented ? accented.charAt(0).toLocaleUpperCase('pt-BR') + accented.slice(1) : word;
   });
 }
 

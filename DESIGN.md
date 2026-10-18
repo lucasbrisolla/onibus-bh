@@ -133,6 +133,8 @@ As transparências de interface usam tokens CSS `--bh-<família>-08`, `-16` e `-
 
 Vidros de mapa e superfícies internas usam tokens próprios de vidro, porque precisam manter alta opacidade para o texto ficar legível sobre os tiles. Eles compartilham os mesmos nomes semânticos e ficam centralizados em `src/style.css`.
 
+O corpo do bottom sheet usa `surface-inset` opaco no tema escuro. O vidro fica reservado aos controles que se sobrepõem aos tiles.
+
 Os tokens `bh-disabled-bg` e `bh-disabled-text` usam fundo `#E4E7EC` e texto `#475467`; `bh-disabled-dark-bg` e `bh-disabled-dark-text` usam fundo `#1F4A47` e texto `#9EB7B4`. Não reduzir a opacidade do controle, pois isso também reduz o contraste do conteúdo.
 
 ### Regras de manutenção da paleta
@@ -141,7 +143,7 @@ Os tokens `bh-disabled-bg` e `bh-disabled-text` usam fundo `#E4E7EC` e texto `#4
 - `src/App.vue` aplica a paleta escura aos tokens `--tw-color-bh-*` no contêiner `.app-theme` com utilitários Tailwind. Ao mudar a escala escura, atualize esse mapeamento junto com os tokens e este documento.
 - `bh-on-primary` define a cor de texto e ícone sobre fundos primários nos dois temas. Componentes usam `tw:text-bh-on-primary` sem escolher outra cor em `dark:`.
 - Antes de criar um novo hexadecimal, verificar se um token existente representa o mesmo papel.
-- `npm run lint` valida tipos e executa `scripts/check-design-system.mjs`. O verificador reprova cores de produção sem token ou registro neste documento e utilitários Tailwind com `!` fora das integrações Leaflet justificadas no script. `MapStylePreview.vue` é a única exceção de cor, pois desenha uma ilustração estática dos tiles.
+- `npm run lint` valida tipos, executa ESLint e `scripts/check-design-system.mjs`, e verifica a formatação com Prettier. `npm run format` formata os arquivos de código em `src/`, `api/`, `e2e/`, `scripts/` e as configurações compatíveis na raiz. O verificador visual reprova cores de produção sem token ou registro neste documento, utilitários Tailwind com `!` fora das integrações Leaflet justificadas no script e fundos translúcidos no modo escuro do bottom sheet. `MapStylePreview.vue` é a única exceção de cor, pois desenha uma ilustração estática dos tiles.
 - `npm run test:e2e` percorre Mapa, Alerta, Ótimo, Favoritos, Histórico e Configurações nos temas claro e escuro, em viewport desktop e mobile (`393 × 852`). Na primeira execução, instale o navegador com `npx playwright install chromium`. O axe verifica contraste sobre conteúdo HTML; verificações próprias exigem ao menos 3:1 para ícones marcados com `data-contrast-check="non-text"` e calculam o contraste do tooltip sobre os tiles. Os testes mobile expandem os painéis e percorrem a navegação inferior. Tiles e respostas de API são simulados, e o relatório HTML e as capturas ficam em `playwright-report/` e `playwright-artifacts/test-results/`.
 - Teal identifica ação e ônibus; azul, localização; verde, atividade ao vivo; âmbar, parada selecionada ou favorita; laranja-queimado, atenção; vermelho, erro.
 - Não usar a cor da API na rota do mapa nem o `textColor` sugerido pela API na etiqueta da linha.

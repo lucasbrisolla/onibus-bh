@@ -1,9 +1,4 @@
-import {
-  createMapScene,
-  type MapCoordinate,
-  type MapScene,
-  type MapSceneInput,
-} from './mapScene';
+import { createMapScene, type MapCoordinate, type MapScene, type MapSceneInput } from './mapScene';
 import {
   createMapViewportPolicy,
   type MapViewportCommand,

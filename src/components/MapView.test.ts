@@ -114,7 +114,9 @@ describe('MapView', () => {
     await wrapper.vm.$nextTick();
 
     const monitoredStopLabel = wrapper.element.querySelector('.map-stop-tooltip');
-    expect(monitoredStopLabel?.textContent).toContain('Rod Anel Rodoviário Celso Mello Azevedo, 11749');
+    expect(monitoredStopLabel?.textContent).toContain(
+      'Rod Anel Rodoviário Celso Mello Azevedo, 11749',
+    );
     expect(monitoredStopLabel?.textContent).not.toContain('ROD ANEL');
     wrapper.unmount();
   });
@@ -168,7 +170,9 @@ describe('MapView', () => {
 
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.element.querySelector('.map-vehicle-tooltip')?.textContent).toContain('8350 • 2 min');
+    expect(wrapper.element.querySelector('.map-vehicle-tooltip')?.textContent).toContain(
+      '8350 • 2 min',
+    );
     wrapper.unmount();
   });
 
@@ -329,7 +333,9 @@ describe('MapView', () => {
   });
 
   it('consumes programmatic moveend and emits the center of a later manual move', async () => {
-    const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds').mockImplementation(function (this: L.Map) {
+    const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds').mockImplementation(function (
+      this: L.Map,
+    ) {
       this.fire('movestart');
       return this;
     });
@@ -358,7 +364,9 @@ describe('MapView', () => {
   });
 
   it('does not consume a manual move when the viewport command did not start a move', async () => {
-    const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds').mockImplementation(function (this: L.Map) {
+    const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds').mockImplementation(function (
+      this: L.Map,
+    ) {
       return this;
     });
     const mapFactory = vi.spyOn(L, 'map');
@@ -381,5 +389,4 @@ describe('MapView', () => {
     fitBounds.mockRestore();
     wrapper.unmount();
   });
-
 });

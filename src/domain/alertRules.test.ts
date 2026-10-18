@@ -35,12 +35,18 @@ describe('findAlertMatch', () => {
   });
 
   it('does not match when alert is disabled', () => {
-    expect(findAlertMatch({ ...baseSettings, enabled: false }, [diretoPrediction]).reason).toBe('disabled');
+    expect(findAlertMatch({ ...baseSettings, enabled: false }, [diretoPrediction]).reason).toBe(
+      'disabled',
+    );
   });
 
   it('requires configured stop and line codes', () => {
-    expect(findAlertMatch({ ...baseSettings, stopCode: '   ' }, [diretoPrediction]).reason).toBe('missing-settings');
-    expect(findAlertMatch({ ...baseSettings, lineCode: '   ' }, [diretoPrediction]).reason).toBe('missing-settings');
+    expect(findAlertMatch({ ...baseSettings, stopCode: '   ' }, [diretoPrediction]).reason).toBe(
+      'missing-settings',
+    );
+    expect(findAlertMatch({ ...baseSettings, lineCode: '   ' }, [diretoPrediction]).reason).toBe(
+      'missing-settings',
+    );
   });
 
   it('matches configured line codes with extra spaces', () => {

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  createMapViewportPolicy,
-  type MapViewportSceneSnapshot,
-} from './mapViewportPolicy';
+import { createMapViewportPolicy, type MapViewportSceneSnapshot } from './mapViewportPolicy';
 
 const firstBounds = {
   southWest: { latitude: -19.92, longitude: -44.01 },
@@ -67,10 +64,12 @@ describe('createMapViewportPolicy', () => {
   it('usa a visão padrão na montagem quando a cena não tem bounds', () => {
     const policy = createMapViewportPolicy();
 
-    expect(policy.decide({
-      type: 'scene-updated',
-      snapshot: sceneSnapshot({ bounds: null }),
-    })).toEqual({
+    expect(
+      policy.decide({
+        type: 'scene-updated',
+        snapshot: sceneSnapshot({ bounds: null }),
+      }),
+    ).toEqual({
       type: 'set-default-view',
       center: { latitude: -19.916342, longitude: -43.993759 },
       zoom: 14,

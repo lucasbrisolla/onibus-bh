@@ -81,7 +81,10 @@ describe('createMapScene', () => {
     expect(scene.stops[0]).toMatchObject({
       markerTitle: 'Rod Anel Rodoviário Celso Mello Azevedo, 11749',
       popup: {
-        body: ['Rod Anel Rodoviário Celso Mello Azevedo, 11749', 'Clique para ver os ônibus desta parada.'],
+        body: [
+          'Rod Anel Rodoviário Celso Mello Azevedo, 11749',
+          'Clique para ver os ônibus desta parada.',
+        ],
       },
       label: {
         permanent: true,

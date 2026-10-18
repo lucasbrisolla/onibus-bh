@@ -19,10 +19,7 @@ const stop: MobilibusStop = {
 
 describe('MobilibusMap', () => {
   it('calcula tiles visíveis somente a partir do zoom mínimo', () => {
-    const bounds = L.latLngBounds(
-      [-19.94, -43.96],
-      [-19.9, -43.92],
-    );
+    const bounds = L.latLngBounds([-19.94, -43.96], [-19.9, -43.92]);
 
     expect(tilesFromBounds(bounds, 13)).toEqual([]);
     expect(tilesFromBounds(bounds, 14)).toEqual([

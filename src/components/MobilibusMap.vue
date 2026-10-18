@@ -90,7 +90,10 @@ function renderPopup(stop: MobilibusStop): string {
     'Ponto da rede Ótimo/RMBH.',
   ].filter((value): value is string => value !== null);
 
-  return [`<strong>${escapePopupText(stop.name)}</strong>`, ...body.map(line => `<br>${escapePopupText(line)}`)].join('');
+  return [
+    `<strong>${escapePopupText(stop.name)}</strong>`,
+    ...body.map(line => `<br>${escapePopupText(line)}`),
+  ].join('');
 }
 
 function getMap(): L.Map | null {
@@ -219,22 +222,40 @@ watch(
     class="map-panel mobilibus-map-panel tw:relative tw:h-full tw:min-h-[calc(100vh-79px)] tw:overflow-hidden tw:rounded-none tw:border-0 tw:bg-[#e8ece6] tw:shadow-none tw:dark:bg-[#0b1616] tw:max-[920px]:h-[58vh] tw:max-[920px]:min-h-[calc(100vh-62px)] tw:max-[920px]:rounded-[14px] tw:max-[920px]:border tw:max-[920px]:border-[#d0d5dd] tw:max-[920px]:shadow-[0_14px_34px_var(--bh-shadow-16)]"
     aria-label="Mapa de pontos do Ótimo"
   >
-    <div ref="mapElement" class="map-surface tw:h-full tw:min-h-[calc(100vh-79px)] tw:max-[920px]:min-h-[calc(100vh-62px)]" aria-label="Mapa de pontos do Ótimo"></div>
+    <div
+      ref="mapElement"
+      class="map-surface tw:h-full tw:min-h-[calc(100vh-79px)] tw:max-[920px]:min-h-[calc(100vh-62px)]"
+      aria-label="Mapa de pontos do Ótimo"
+    ></div>
 
-    <div class="map-toggle-controls tw:absolute tw:left-[18px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[calc(100%-72px)] tw:justify-items-start tw:gap-2 tw:max-[920px]:top-3 tw:max-[920px]:left-3">
+    <div
+      class="map-toggle-controls tw:absolute tw:left-[18px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[calc(100%-72px)] tw:justify-items-start tw:gap-2 tw:max-[920px]:top-3 tw:max-[920px]:left-3"
+    >
       <button
         type="button"
         class="map-compact-toggle map-points-toggle tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:px-[11px] tw:py-[7px] tw:text-[.76rem] tw:font-extrabold tw:text-[#344054] tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-colors tw:duration-[160ms] tw:max-[920px]:px-[10px_8px_7px_10px]"
-        :class="[
-          { 'is-active': showStops },
-          getCompactToggleThemeClasses(showStops),
-        ]"
+        :class="[{ 'is-active': showStops }, getCompactToggleThemeClasses(showStops)]"
         :aria-pressed="showStops"
         @click="toggleStops"
       >
         <span>Mostrar pontos</span>
-        <span class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]" :class="showStops ? (themeMode === 'dark' ? 'tw:bg-[#2dd4bf]!' : 'tw:bg-[#0d9488]!') : (themeMode === 'dark' ? 'tw:bg-[#28514d]!' : 'tw:bg-[#d0d5dd]!')" aria-hidden="true">
-          <span class="tw:size-3.5 tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]" :class="showStops ? 'tw:translate-x-3' : ''"></span>
+        <span
+          class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
+          :class="
+            showStops
+              ? themeMode === 'dark'
+                ? 'tw:bg-[#2dd4bf]!'
+                : 'tw:bg-[#0d9488]!'
+              : themeMode === 'dark'
+                ? 'tw:bg-[#28514d]!'
+                : 'tw:bg-[#d0d5dd]!'
+          "
+          aria-hidden="true"
+        >
+          <span
+            class="tw:size-3.5 tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]"
+            :class="showStops ? 'tw:translate-x-3' : ''"
+          ></span>
         </span>
       </button>
       <button
@@ -248,8 +269,15 @@ watch(
         @click="emit('toggleTheme')"
       >
         <span>Modo escuro</span>
-        <span class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]" :class="themeMode === 'dark' ? 'tw:bg-[#2dd4bf]!' : 'tw:bg-[#d0d5dd]!'" aria-hidden="true">
-          <span class="tw:size-3.5 tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]" :class="themeMode === 'dark' ? 'tw:translate-x-3' : ''"></span>
+        <span
+          class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
+          :class="themeMode === 'dark' ? 'tw:bg-[#2dd4bf]!' : 'tw:bg-[#d0d5dd]!'"
+          aria-hidden="true"
+        >
+          <span
+            class="tw:size-3.5 tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]"
+            :class="themeMode === 'dark' ? 'tw:translate-x-3' : ''"
+          ></span>
         </span>
       </button>
     </div>
@@ -282,7 +310,11 @@ watch(
       role="alert"
     >
       <span>{{ error ?? 'Não foi possível carregar os pontos do Ótimo.' }}</span>
-      <button type="button" class="primary tw:shrink-0 tw:border-bh-primary tw:bg-bh-primary tw:px-2.5 tw:py-2 tw:text-[.76rem] tw:text-bh-on-primary tw:dark:border-[#2dd4bf] tw:dark:bg-[#2dd4bf]" @click="emit('retry')">
+      <button
+        type="button"
+        class="primary tw:shrink-0 tw:border-bh-primary tw:bg-bh-primary tw:px-2.5 tw:py-2 tw:text-[.76rem] tw:text-bh-on-primary tw:dark:border-[#2dd4bf] tw:dark:bg-[#2dd4bf]"
+        @click="emit('retry')"
+      >
         Tentar novamente
       </button>
     </div>

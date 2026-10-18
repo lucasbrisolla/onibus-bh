@@ -6,7 +6,7 @@ export interface CurrentLocation {
   longitude: number;
 }
 
-export interface CurrentLocationOptions extends PositionOptions {}
+export type CurrentLocationOptions = PositionOptions;
 
 function normalizeLocation(
   coords: Pick<GeolocationCoordinates, 'latitude' | 'longitude'>,
@@ -78,7 +78,10 @@ export function useCurrentLocation(options: CurrentLocationOptions = {}) {
       rejectRequest = reject;
 
       const getCurrentPosition = browserGeolocation.getCurrentPosition;
-      if (typeof browserGeolocation.watchPosition !== 'function' && typeof getCurrentPosition === 'function') {
+      if (
+        typeof browserGeolocation.watchPosition !== 'function' &&
+        typeof getCurrentPosition === 'function'
+      ) {
         getCurrentPosition.call(
           browserGeolocation,
           position => {
@@ -96,23 +99,17 @@ export function useCurrentLocation(options: CurrentLocationOptions = {}) {
         return;
       }
 
-      stopCoords = watch(
-        geolocation.coords,
-        coords => {
-          const location = normalizeLocation(coords);
-          if (location) {
-            resolveLocation(location);
-          }
-        },
-      );
-      stopError = watch(
-        geolocation.error,
-        error => {
-          if (error) {
-            rejectLocation(error);
-          }
-        },
-      );
+      stopCoords = watch(geolocation.coords, coords => {
+        const location = normalizeLocation(coords);
+        if (location) {
+          resolveLocation(location);
+        }
+      });
+      stopError = watch(geolocation.error, error => {
+        if (error) {
+          rejectLocation(error);
+        }
+      });
 
       try {
         geolocation.resume();

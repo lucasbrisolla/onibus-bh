@@ -2,10 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.vue';
-import type {
-  MobilibusStop,
-  MobilibusStopDepartures,
-} from './domain/mobilibusTypes';
+import type { MobilibusStop, MobilibusStopDepartures } from './domain/mobilibusTypes';
 import type { Prediction } from './domain/types';
 
 const notifyArrival = vi.fn();
@@ -187,9 +184,9 @@ describe('App', () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
 
-    const requestsBeforeFocus = vi.mocked(fetch).mock.calls.filter(
-      ([url]) => url === '/api/paradas/1034/previsoes',
-    ).length;
+    const requestsBeforeFocus = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => url === '/api/paradas/1034/previsoes').length;
 
     window.dispatchEvent(new Event('focus'));
     await flushPromises();
@@ -576,7 +573,9 @@ describe('App', () => {
 
     await findClickableByText(wrapper, 'Favoritos').trigger('click');
     expect(wrapper.text()).toContain('Favoritos salvos');
-    expect(wrapper.text()).toContain('Suas paradas mais usadas ficam aqui, com o endereço em destaque.');
+    expect(wrapper.text()).toContain(
+      'Suas paradas mais usadas ficam aqui, com o endereço em destaque.',
+    );
 
     await findClickableByText(wrapper, 'Histórico').trigger('click');
     expect(wrapper.text()).toContain('Histórico de alertas');
@@ -648,7 +647,9 @@ describe('App', () => {
 
     const selectedStopCard = wrapper.find('.selected-stop-card');
     expect(selectedStopCard.exists()).toBe(true);
-    expect(selectedStopCard.find('h3').text()).toBe('ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749');
+    expect(selectedStopCard.find('h3').text()).toBe(
+      'ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749',
+    );
     expect(selectedStopCard.text()).toContain('40134');
     expect(selectedStopCard.text()).not.toContain('Ponto selecionado');
   });
@@ -680,7 +681,9 @@ describe('App', () => {
 
     await findClickableByText(wrapper, 'Mapa').trigger('click');
     expect(wrapper.text()).toContain('Configuração do monitoramento');
-    expect(wrapper.find('.selected-stop-card').text()).toContain('ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749');
+    expect(wrapper.find('.selected-stop-card').text()).toContain(
+      'ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749',
+    );
     expect(wrapper.find('.selected-stop-card').text()).not.toContain('Ponto selecionado');
     expect(wrapper.text()).toContain('Estacao Sao Gabriel');
   });
@@ -1028,9 +1031,9 @@ describe('App', () => {
     expect(wrapper.find('[data-map-icon="mobilibus-stop"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('1 ponto visível');
     expect(wrapper.find(`[title="${mobilibusStop.name}"]`).exists()).toBe(true);
-    expect(
-      vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/pontos?tile=')),
-    ).toBe(true);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/pontos?tile='))).toBe(
+      true,
+    );
 
     wrapper.unmount();
   });
@@ -1153,10 +1156,12 @@ describe('App', () => {
     await wrapper.vm.$nextTick();
 
     await wrapper.find('button[aria-label="Salvar ponto Ótimo"]').trigger('click');
-    expect(wrapper.find('button[aria-label="Remover ponto Ótimo dos favoritos"]').exists()).toBe(true);
-    expect(JSON.parse(localStorage.getItem('onibus-bh-mobilibus-favorite-stops') ?? 'null')).toEqual([
-      mobilibusStop,
-    ]);
+    expect(wrapper.find('button[aria-label="Remover ponto Ótimo dos favoritos"]').exists()).toBe(
+      true,
+    );
+    expect(
+      JSON.parse(localStorage.getItem('onibus-bh-mobilibus-favorite-stops') ?? 'null'),
+    ).toEqual([mobilibusStop]);
 
     await findClickableByText(wrapper, 'Favoritos').trigger('click');
     expect(wrapper.text()).toContain('Ponto Ótimo favorito');
@@ -1166,7 +1171,9 @@ describe('App', () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
     expect(wrapper.find('.mobilibus-map-panel').exists()).toBe(true);
-    expect(wrapper.find('button[aria-label="Remover ponto Ótimo dos favoritos"]').exists()).toBe(true);
+    expect(wrapper.find('button[aria-label="Remover ponto Ótimo dos favoritos"]').exists()).toBe(
+      true,
+    );
 
     wrapper.unmount();
   });

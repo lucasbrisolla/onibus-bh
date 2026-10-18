@@ -103,7 +103,10 @@ export const mapRouteLayerStyles = {
   },
 } as const satisfies Record<MapRouteLayerKind, MapSceneRouteLayer>;
 
-const routeLayers: readonly MapSceneRouteLayer[] = [mapRouteLayerStyles.base, mapRouteLayerStyles.flow];
+const routeLayers: readonly MapSceneRouteLayer[] = [
+  mapRouteLayerStyles.base,
+  mapRouteLayerStyles.flow,
+];
 
 function createMapBounds(coordinates: readonly MapCoordinate[]): MapBounds | null {
   if (coordinates.length === 0) {
@@ -157,9 +160,7 @@ export function createMapScene(input: MapSceneInput = {}): MapScene {
         title: source.publicCode || source.code,
         body: [
           displayDescription.name,
-          ...(displayDescription.addressNumber
-            ? [`Nº ${displayDescription.addressNumber}`]
-            : []),
+          ...(displayDescription.addressNumber ? [`Nº ${displayDescription.addressNumber}`] : []),
           'Clique para ver os ônibus desta parada.',
         ],
       },
@@ -202,11 +203,14 @@ export function createMapScene(input: MapSceneInput = {}): MapScene {
 
   const visibleVehicles = input.selectedVehicleId
     ? (input.vehicles ?? []).filter(vehicle => vehicle.vehicleId === input.selectedVehicleId)
-    : input.vehicles ?? [];
+    : (input.vehicles ?? []);
   const vehicles = visibleVehicles.map<MapSceneVehicle>(source => {
-    const isHighlighted = Boolean(input.selectedVehicleId) && source.vehicleId === input.selectedVehicleId;
+    const isHighlighted =
+      Boolean(input.selectedVehicleId) && source.vehicleId === input.selectedVehicleId;
     const hasFiniteMinutes =
-      isHighlighted && input.selectedVehicleStatus && Number.isFinite(input.selectedVehicleStatus.minutes);
+      isHighlighted &&
+      input.selectedVehicleStatus &&
+      Number.isFinite(input.selectedVehicleStatus.minutes);
 
     return {
       source,
@@ -218,7 +222,9 @@ export function createMapScene(input: MapSceneInput = {}): MapScene {
       isHighlighted,
       label: isHighlighted
         ? {
-            text: hasFiniteMinutes ? `${source.lineCode} • ${input.selectedVehicleStatus?.minutes} min` : source.lineCode,
+            text: hasFiniteMinutes
+              ? `${source.lineCode} • ${input.selectedVehicleStatus?.minutes} min`
+              : source.lineCode,
             permanent: true,
           }
         : null,
@@ -228,7 +234,8 @@ export function createMapScene(input: MapSceneInput = {}): MapScene {
     latitude: point.latitude,
     longitude: point.longitude,
   }));
-  const route = routeCoordinates.length > 0 ? { coordinates: routeCoordinates, layers: routeLayers } : null;
+  const route =
+    routeCoordinates.length > 0 ? { coordinates: routeCoordinates, layers: routeLayers } : null;
   const bounds = createMapBounds([
     ...stops.map(stop => stop.coordinate),
     ...(userLocation ? [userLocation.coordinate] : []),

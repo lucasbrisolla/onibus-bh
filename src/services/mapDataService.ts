@@ -12,7 +12,11 @@ export interface MapData {
   vehicles: Vehicle[];
 }
 
-function findClosestRouteIndex(route: RoutePoint[], latitude: number, longitude: number): number | null {
+function findClosestRouteIndex(
+  route: RoutePoint[],
+  latitude: number,
+  longitude: number,
+): number | null {
   if (route.length === 0) {
     return null;
   }
@@ -39,8 +43,7 @@ export function selectMapServiceId(predictions: Prediction[], lineCode: string):
 
   const match = predictions.find(
     prediction =>
-      prediction.lineCode.trim().toLowerCase() === normalizedLine &&
-      Boolean(prediction.serviceId),
+      prediction.lineCode.trim().toLowerCase() === normalizedLine && Boolean(prediction.serviceId),
   );
 
   return match?.serviceId ?? null;

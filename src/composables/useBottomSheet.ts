@@ -53,9 +53,9 @@ export function useBottomSheet() {
   let ignoreClickUntil = 0;
   let settleTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  const dragStyle = computed(() => (
-    dragHeight.value === null ? undefined : { height: `${dragHeight.value}px` }
-  ));
+  const dragStyle = computed(() =>
+    dragHeight.value === null ? undefined : { height: `${dragHeight.value}px` },
+  );
 
   function setSheetElement(element: unknown) {
     sheetElement.value = element instanceof HTMLElement ? element : null;
@@ -84,9 +84,10 @@ export function useBottomSheet() {
 
   function moveSheet(direction: 'up' | 'down') {
     const currentIndex = SHEET_STATES.indexOf(sheetState.value);
-    const nextIndex = direction === 'up'
-      ? Math.min(SHEET_STATES.length - 1, currentIndex + 1)
-      : Math.max(0, currentIndex - 1);
+    const nextIndex =
+      direction === 'up'
+        ? Math.min(SHEET_STATES.length - 1, currentIndex + 1)
+        : Math.max(0, currentIndex - 1);
 
     sheetState.value = SHEET_STATES[nextIndex];
   }
@@ -120,7 +121,8 @@ export function useBottomSheet() {
     isTrackingGesture = true;
     hasDragged = false;
     touchStartY = firstTouch.clientY;
-    touchStartHeight = sheetElement.value?.getBoundingClientRect().height ?? getSheetHeight(sheetState.value);
+    touchStartHeight =
+      sheetElement.value?.getBoundingClientRect().height ?? getSheetHeight(sheetState.value);
     dragHeight.value = touchStartHeight;
     isDragging.value = true;
   }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { NearbyStop, Prediction, RoutePoint, Vehicle } from '../domain/types';
-import { createMapDataLoader, describeSelectedVehicleApproach, selectMapServiceId } from './mapDataService';
+import {
+  createMapDataLoader,
+  describeSelectedVehicleApproach,
+  selectMapServiceId,
+} from './mapDataService';
 
 const prediction: Prediction = {
   id: '8350-53564-5',

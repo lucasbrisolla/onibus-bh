@@ -52,17 +52,9 @@ export class ApiClientError extends Error {
 }
 
 async function readJson<T>(response: Response): Promise<T> {
-  let data: (T & { error?: { message?: string } }) | null = null;
-
-  try {
-    data = (await response.json()) as T & { error?: { message?: string } };
-  } catch {
-    if (!response.ok) {
-      throw new ApiClientError('Erro ao consultar API', response.status);
-    }
-
+  const data = (await response.json().catch(() => {
     throw new ApiClientError('Erro ao consultar API', response.status);
-  }
+  })) as T & { error?: { message?: string } };
 
   if (!response.ok) {
     throw new ApiClientError(data.error?.message ?? 'Erro ao consultar API', response.status);
@@ -93,11 +85,9 @@ export async function fetchStopPredictions(stopCode: string): Promise<Prediction
   return data.predictions;
 }
 
-export async function fetchNearbyStops(
-  latitude: number,
-  longitude: number,
-): Promise<NearbyStop[]> {
-  const encodeCoordinate = (value: number) => encodeURIComponent(String(value)).replaceAll('.', '%2E');
+export async function fetchNearbyStops(latitude: number, longitude: number): Promise<NearbyStop[]> {
+  const encodeCoordinate = (value: number) =>
+    encodeURIComponent(String(value)).replaceAll('.', '%2E');
   const params = `lat=${encodeCoordinate(latitude)}&lng=${encodeCoordinate(longitude)}`;
   const response = await fetchFromApi(`/api/paradas/proximas?${params}`);
   const data = await readJson<NearbyStopsResponse>(response);
@@ -111,9 +101,7 @@ export async function fetchRoutePoints(serviceId: string): Promise<RoutePoint[]>
 }
 
 export async function fetchVehicles(serviceId: string): Promise<Vehicle[]> {
-  const response = await fetchFromApi(
-    `/api/itinerarios/${encodeURIComponent(serviceId)}/veiculos`,
-  );
+  const response = await fetchFromApi(`/api/itinerarios/${encodeURIComponent(serviceId)}/veiculos`);
   const data = await readJson<VehiclesResponse>(response);
   return data.vehicles ?? [];
 }

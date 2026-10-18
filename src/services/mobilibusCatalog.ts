@@ -26,9 +26,7 @@ export type MobilibusStopsFetcher = (
   tile: MobilibusMapTile,
 ) => Promise<MobilibusStop[]>;
 
-export type MobilibusDeparturesFetcher = (
-  stop: MobilibusStop,
-) => Promise<MobilibusStopDepartures>;
+export type MobilibusDeparturesFetcher = (stop: MobilibusStop) => Promise<MobilibusStopDepartures>;
 
 export interface MobilibusFavoriteStore {
   load(): MobilibusStop[];

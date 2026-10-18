@@ -27,11 +27,14 @@ function updateMinutes(event: Event) {
 </script>
 
 <template>
-  <form class="panel form-grid tw:grid tw:gap-3.5 tw:rounded-[10px] tw:border tw:border-bh-border tw:bg-white tw:p-4 tw:shadow-[0_10px_30px_var(--bh-shadow-08)] tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb]" @submit.prevent>
+  <form
+    class="panel form-grid tw:grid tw:gap-3.5 tw:rounded-[10px] tw:border tw:border-bh-border tw:bg-white tw:p-4 tw:shadow-[0_10px_30px_var(--bh-shadow-08)] tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb]"
+    @submit.prevent
+  >
     <label class="tw:gap-1.5 tw:dark:text-[#9eb7b4]">
       Código da parada
-        <input
-          class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
+      <input
+        class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
         :value="settings.stopCode"
         inputmode="numeric"
         placeholder="Ex: 1234"
@@ -41,8 +44,8 @@ function updateMinutes(event: Event) {
 
     <label class="tw:gap-1.5 tw:dark:text-[#9eb7b4]">
       Linha
-        <input
-          class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
+      <input
+        class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
         :value="settings.lineCode"
         placeholder="Ex: 8350"
         @input="update('lineCode', ($event.target as HTMLInputElement).value)"
@@ -54,7 +57,9 @@ function updateMinutes(event: Event) {
       <select
         class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
         :value="settings.variantFilter"
-        @change="update('variantFilter', ($event.target as HTMLSelectElement).value as BusVariantFilter)"
+        @change="
+          update('variantFilter', ($event.target as HTMLSelectElement).value as BusVariantFilter)
+        "
       >
         <option value="qualquer">Qualquer 8350</option>
         <option value="direto">Somente Direto</option>
@@ -64,8 +69,8 @@ function updateMinutes(event: Event) {
 
     <label class="tw:gap-1.5 tw:dark:text-[#9eb7b4]">
       Avisar quando faltar até
-        <input
-          class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
+      <input
+        class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
         :value="settings.minutesBefore"
         type="number"
         min="1"
@@ -76,10 +81,20 @@ function updateMinutes(event: Event) {
     </label>
 
     <div class="actions tw:flex tw:flex-wrap tw:gap-2">
-      <button type="button" class="primary tw:border-bh-primary tw:bg-bh-primary tw:text-bh-on-primary tw:dark:border-[#2dd4bf] tw:dark:bg-[#2dd4bf]" @click="update('enabled', !settings.enabled)">
+      <button
+        type="button"
+        class="primary tw:border-bh-primary tw:bg-bh-primary tw:text-bh-on-primary tw:dark:border-[#2dd4bf] tw:dark:bg-[#2dd4bf]"
+        @click="update('enabled', !settings.enabled)"
+      >
         {{ settings.enabled ? 'Pausar monitoramento' : 'Ativar monitoramento' }}
       </button>
-      <button type="button" class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]" @click="emit('requestPermission')">Permitir notificações</button>
+      <button
+        type="button"
+        class="tw:dark:border-[#28514d] tw:dark:bg-bh-surface-inset tw:dark:text-[#e5e7eb]"
+        @click="emit('requestPermission')"
+      >
+        Permitir notificações
+      </button>
     </div>
   </form>
 </template>

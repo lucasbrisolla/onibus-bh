@@ -4,7 +4,12 @@ import { computed, reactive, watch } from 'vue';
 import AlertSetupPanel from './AlertSetupPanel.vue';
 import PredictionCards from './PredictionCards.vue';
 import { formatStopDescription } from './stopPresentation';
-import type { AlertSettings, NearbyStop, Prediction, PredictionAlertRequest } from '../domain/types';
+import type {
+  AlertSettings,
+  NearbyStop,
+  Prediction,
+  PredictionAlertRequest,
+} from '../domain/types';
 import type { PermissionState } from '../services/notificationService';
 
 const props = defineProps<{
@@ -34,9 +39,9 @@ const expandedSections = reactive({
   predictions: Boolean(props.selectedStop),
 });
 
-const selectedStopPresentation = computed(() => (
-  props.selectedStop ? formatStopDescription(props.selectedStop.description) : null
-));
+const selectedStopPresentation = computed(() =>
+  props.selectedStop ? formatStopDescription(props.selectedStop.description) : null,
+);
 
 function toggleSection(section: keyof typeof expandedSections) {
   expandedSections[section] = !expandedSections[section];
@@ -86,25 +91,45 @@ watch(
         <button
           type="button"
           class="favorite-stop-button tw:absolute tw:right-2 tw:top-2 tw:grid tw:size-11 tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:border tw:border-[var(--bh-accent-16)] tw:bg-[var(--bh-accent-08)] tw:p-0 tw:text-bh-accent tw:transition-colors tw:duration-[160ms] tw:hover:bg-[var(--bh-accent-16)] tw:dark:border-[var(--bh-focus-16)] tw:dark:bg-[var(--bh-mint-08)] tw:dark:text-[#5eead4] tw:dark:hover:bg-[var(--bh-mint-16)]"
-          :class="isSelectedStopFavorite ? 'tw:border-[#d97706] tw:bg-[#fff7ed] tw:text-[#d97706] tw:dark:border-[#fbbf24] tw:dark:bg-[#3b2410] tw:dark:text-[#fbbf24]' : ''"
+          :class="
+            isSelectedStopFavorite
+              ? 'tw:border-[#d97706] tw:bg-[#fff7ed] tw:text-[#d97706] tw:dark:border-[#fbbf24] tw:dark:bg-[#3b2410] tw:dark:text-[#fbbf24]'
+              : ''
+          "
           :aria-label="isSelectedStopFavorite ? 'Remover dos favoritos' : 'Salvar parada'"
           :title="isSelectedStopFavorite ? 'Remover dos favoritos' : 'Salvar parada'"
           :data-active="isSelectedStopFavorite"
           @click="emit('toggleSelectedStopFavorite')"
         >
-          <Star class="tw:size-4" :class="isSelectedStopFavorite ? 'tw:fill-current' : ''" aria-hidden="true" />
+          <Star
+            class="tw:size-4"
+            :class="isSelectedStopFavorite ? 'tw:fill-current' : ''"
+            aria-hidden="true"
+          />
         </button>
-        <h3 class="tw:m-0 tw:pr-2 tw:text-bh-title tw:text-[1rem] tw:leading-[1.35] tw:dark:text-[#f9fafb] tw:max-[920px]:text-[0.92rem] tw:max-[920px]:leading-[1.28]">{{ selectedStopPresentation?.name }}</h3>
-        <p v-if="selectedStopPresentation?.addressNumber" class="tw:m-0 tw:text-[#475467] tw:text-[0.82rem] tw:font-medium tw:dark:text-[#c7d7d4]">
+        <h3
+          class="tw:m-0 tw:pr-2 tw:text-bh-title tw:text-[1rem] tw:leading-[1.35] tw:dark:text-[#f9fafb] tw:max-[920px]:text-[0.92rem] tw:max-[920px]:leading-[1.28]"
+        >
+          {{ selectedStopPresentation?.name }}
+        </h3>
+        <p
+          v-if="selectedStopPresentation?.addressNumber"
+          class="tw:m-0 tw:text-[#475467] tw:text-[0.82rem] tw:font-medium tw:dark:text-[#c7d7d4]"
+        >
           Nº {{ selectedStopPresentation.addressNumber }}
         </p>
-        <p class="tw:m-0 tw:text-bh-primary-hover tw:text-[0.9rem] tw:font-bold tw:dark:text-[#5eead4] tw:max-[920px]:text-[0.82rem]">
+        <p
+          class="tw:m-0 tw:text-bh-primary-hover tw:text-[0.9rem] tw:font-bold tw:dark:text-[#5eead4] tw:max-[920px]:text-[0.82rem]"
+        >
           Ponto {{ selectedStop.publicCode || selectedStop.code }}
         </p>
       </article>
     </section>
 
-    <p v-if="!selectedStop" class="tw:m-0 tw:rounded-lg tw:bg-[#f9fafb] tw:p-3 tw:text-[0.88rem] tw:leading-[1.4] tw:text-[#475467] tw:dark:bg-bh-surface-inset tw:dark:text-[#c7d7d4]">
+    <p
+      v-if="!selectedStop"
+      class="tw:m-0 tw:rounded-lg tw:bg-[#f9fafb] tw:p-3 tw:text-[0.88rem] tw:leading-[1.4] tw:text-[#475467] tw:dark:bg-bh-surface-inset tw:dark:text-[#c7d7d4]"
+    >
       Selecione um ponto no mapa para ver os próximos ônibus.
     </p>
 
@@ -141,6 +166,5 @@ watch(
         />
       </div>
     </section>
-
   </aside>
 </template>

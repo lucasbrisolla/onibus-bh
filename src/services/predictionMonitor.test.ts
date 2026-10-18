@@ -2,10 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AlertSettings, Prediction } from '../domain/types';
-import {
-  createPredictionMonitor,
-  type PredictionMonitorScheduler,
-} from './predictionMonitor';
+import { createPredictionMonitor, type PredictionMonitorScheduler } from './predictionMonitor';
 
 const baseSettings: AlertSettings = {
   stopCode: '1234',
@@ -205,9 +202,12 @@ describe('createPredictionMonitor', () => {
   });
 
   it('atualiza o status imediatamente quando as configurações do alerta mudam', async () => {
-    const monitor = createMonitor(vi.fn(async () => [firstPrediction]), {
-      initialSettings: { ...baseSettings, enabled: true },
-    });
+    const monitor = createMonitor(
+      vi.fn(async () => [firstPrediction]),
+      {
+        initialSettings: { ...baseSettings, enabled: true },
+      },
+    );
 
     monitor.start();
     await flushPromises();
@@ -283,9 +283,12 @@ describe('createPredictionMonitor', () => {
   it('emite o contexto da previsão aceita e da seleção explícita', async () => {
     const selectedPrediction = { ...firstPrediction, id: 'selected-2' };
     const onContextChange = vi.fn();
-    const monitor = createMonitor(vi.fn(async () => [firstPrediction, selectedPrediction]), {
-      onContextChange,
-    });
+    const monitor = createMonitor(
+      vi.fn(async () => [firstPrediction, selectedPrediction]),
+      {
+        onContextChange,
+      },
+    );
 
     monitor.start();
     await flushPromises();

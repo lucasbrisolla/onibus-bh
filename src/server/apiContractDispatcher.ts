@@ -73,14 +73,10 @@ function firstQueryValue(value: ApiQueryValue): string | null {
     return null;
   }
 
-  return typeof value === 'string' ? value : value[0] ?? null;
+  return typeof value === 'string' ? value : (value[0] ?? null);
 }
 
-function readQueryValue(
-  request: ApiContractRequest,
-  parsedUrl: URL,
-  name: string,
-): string | null {
+function readQueryValue(request: ApiContractRequest, parsedUrl: URL, name: string): string | null {
   const runtimeValue = request.query?.[name];
   if (runtimeValue !== undefined) {
     return firstQueryValue(runtimeValue);

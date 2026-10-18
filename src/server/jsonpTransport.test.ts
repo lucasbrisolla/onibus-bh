@@ -29,7 +29,9 @@ describe('createJsonpTransport', () => {
   });
 
   it('traduz resposta HTTP inválida como falha upstream', async () => {
-    const fetchImpl = vi.fn(async (): Promise<Response> => createFetchResponse('indisponível', 503));
+    const fetchImpl = vi.fn(async (): Promise<Response> =>
+      createFetchResponse('indisponível', 503),
+    );
     const transport = createJsonpTransport({ fetchImpl });
 
     await expect(transport.requestJsonp('/falha')).rejects.toMatchObject({

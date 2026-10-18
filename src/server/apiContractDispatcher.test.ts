@@ -8,10 +8,7 @@ import type {
   MobilibusTimetable,
 } from '../domain/mobilibusTypes';
 import { BadGatewayError, NotFoundError } from './errors';
-import {
-  dispatchApiRequest,
-  type ApiContractOperations,
-} from './apiContractDispatcher';
+import { dispatchApiRequest, type ApiContractOperations } from './apiContractDispatcher';
 
 const prediction: Prediction = {
   id: '8350-53564-12',
@@ -86,9 +83,7 @@ const mobilibusDepartures: MobilibusStopDepartures = {
   departures: [],
 };
 
-function createOperations(
-  overrides: Partial<ApiContractOperations> = {},
-): ApiContractOperations {
+function createOperations(overrides: Partial<ApiContractOperations> = {}): ApiContractOperations {
   return {
     checkSiuHealth: vi.fn(async () => ({ ok: true as const })),
     getLines: vi.fn(async () => ({ lines: ['8350'] })),
@@ -156,10 +151,7 @@ describe('dispatchApiRequest', () => {
     const operations = createOperations();
 
     await expect(
-      dispatchApiRequest(
-        { method: 'GET', url: '/api/mobilibus/linhas?q=2890' },
-        operations,
-      ),
+      dispatchApiRequest({ method: 'GET', url: '/api/mobilibus/linhas?q=2890' }, operations),
     ).resolves.toEqual({ status: 200, body: { lines: [mobilibusLine] } });
     await expect(
       dispatchApiRequest(
@@ -218,9 +210,7 @@ describe('dispatchApiRequest', () => {
   ])('responde método não permitido com o envelope canônico em %s', async url => {
     const operations = createOperations();
 
-    await expect(
-      dispatchApiRequest({ method: 'POST', url }, operations),
-    ).resolves.toEqual({
+    await expect(dispatchApiRequest({ method: 'POST', url }, operations)).resolves.toEqual({
       status: 405,
       body: {
         error: {
@@ -250,9 +240,7 @@ describe('dispatchApiRequest', () => {
     ['/api/mobilibus/projetos/603/linhas/572385/horarios', 'Projeto Mobilibus não suportado'],
     ['/api/mobilibus/projetos/501/linhas/invalida/horarios', 'Rota Mobilibus inválida'],
   ])('responde parâmetro inválido em %s', async (url, message) => {
-    await expect(
-      dispatchApiRequest({ method: 'GET', url }, createOperations()),
-    ).resolves.toEqual({
+    await expect(dispatchApiRequest({ method: 'GET', url }, createOperations())).resolves.toEqual({
       status: 400,
       body: {
         error: {
@@ -324,9 +312,7 @@ describe('dispatchApiRequest', () => {
       [operationName]: failingOperation,
     } as Partial<ApiContractOperations>);
 
-    await expect(
-      dispatchApiRequest({ method: 'GET', url }, operations),
-    ).resolves.toEqual({
+    await expect(dispatchApiRequest({ method: 'GET', url }, operations)).resolves.toEqual({
       status: 502,
       body: {
         error: {
@@ -375,9 +361,7 @@ describe('dispatchApiRequest', () => {
       [operationName]: failingOperation,
     } as Partial<ApiContractOperations>);
 
-    await expect(
-      dispatchApiRequest({ method: 'GET', url }, operations),
-    ).resolves.toEqual({
+    await expect(dispatchApiRequest({ method: 'GET', url }, operations)).resolves.toEqual({
       status: 502,
       body: {
         error: {

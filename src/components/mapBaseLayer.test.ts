@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createMapBaseTileLayer,
-  getMapBaseLayerConfig,
-} from './mapBaseLayer';
+import { createMapBaseTileLayer, getMapBaseLayerConfig } from './mapBaseLayer';
 
 describe('map base layer policy', () => {
   it('uses OpenStreetMap without a CARTO key and keeps attribution visible', () => {

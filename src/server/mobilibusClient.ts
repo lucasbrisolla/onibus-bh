@@ -68,7 +68,8 @@ function isRecord(value: unknown): value is UnknownRecord {
 
 function readPositiveInteger(record: UnknownRecord, key: string): number | null {
   const value = record[key];
-  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  const parsed =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
 
   if (!Number.isSafeInteger(parsed) || parsed <= 0) {
     return null;
@@ -133,9 +134,7 @@ function normalizeRoutes(payload: unknown): MobilibusLine[] {
     throw new BadGatewayError('Resposta de linhas da Mobilibus inválida');
   }
 
-  return payload
-    .map(normalizeRoute)
-    .filter((line): line is MobilibusLine => line !== null);
+  return payload.map(normalizeRoute).filter((line): line is MobilibusLine => line !== null);
 }
 
 function readDescription(record: UnknownRecord, fallback: string): string {
@@ -213,7 +212,8 @@ function normalizeTimetable(
   }
 
   const route = payload.find(
-    (item): item is UnknownRecord => isRecord(item) && readPositiveInteger(item, 'routeId') === routeId,
+    (item): item is UnknownRecord =>
+      isRecord(item) && readPositiveInteger(item, 'routeId') === routeId,
   );
 
   if (!route) {
@@ -238,7 +238,8 @@ function readOptionalString(record: UnknownRecord, key: string): string | null {
 
 function readOptionalFiniteNumber(record: UnknownRecord, key: string): number | null {
   const value = record[key];
-  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  const parsed =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
   return Number.isFinite(parsed) ? parsed : null;
 }
 
@@ -433,10 +434,7 @@ export function createMobilibusClient(options: MobilibusClientOptions = {}): Mob
     try {
       let response: MobilibusHttpResponse;
       try {
-        response = await Promise.race([
-          transport(path, { signal: controller.signal }),
-          timeout,
-        ]);
+        response = await Promise.race([transport(path, { signal: controller.signal }), timeout]);
       } catch (error) {
         if (error instanceof AppError) {
           throw error;
@@ -513,7 +511,9 @@ export function createMobilibusClient(options: MobilibusClientOptions = {}): Mob
     const lines = await loadCatalog();
 
     return lines.filter(line =>
-      [line.shortName, line.name].some(value => normalizeSearchText(value).includes(normalizedQuery)),
+      [line.shortName, line.name].some(value =>
+        normalizeSearchText(value).includes(normalizedQuery),
+      ),
     );
   }
 
@@ -561,7 +561,10 @@ export function createMobilibusClient(options: MobilibusClientOptions = {}): Mob
     }
   }
 
-  async function getStopsInTile(projectId: number, tile: MobilibusMapTile): Promise<MobilibusStop[]> {
+  async function getStopsInTile(
+    projectId: number,
+    tile: MobilibusMapTile,
+  ): Promise<MobilibusStop[]> {
     if (projectId !== OTIMO_RMBH_PROJECT_ID) {
       throw new BadRequestError('Projeto Mobilibus não suportado');
     }
@@ -589,10 +592,7 @@ export function createMobilibusClient(options: MobilibusClientOptions = {}): Mob
       return pending;
     }
 
-    const request = requestJson(
-      buildStopsPath(baseUrl, projectId, tile),
-      'pontos',
-    )
+    const request = requestJson(buildStopsPath(baseUrl, projectId, tile), 'pontos')
       .then(payload => normalizeStops(payload, projectId))
       .then(stops => {
         stopsCache.set(key, {
@@ -613,7 +613,10 @@ export function createMobilibusClient(options: MobilibusClientOptions = {}): Mob
     }
   }
 
-  async function getDepartures(projectId: number, stopId: number): Promise<MobilibusStopDepartures> {
+  async function getDepartures(
+    projectId: number,
+    stopId: number,
+  ): Promise<MobilibusStopDepartures> {
     if (projectId !== OTIMO_RMBH_PROJECT_ID) {
       throw new BadRequestError('Projeto Mobilibus não suportado');
     }
