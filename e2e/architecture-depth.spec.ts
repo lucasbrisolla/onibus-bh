@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mockMapTiles } from './helpers';
 
 const alertSettings = {
@@ -102,6 +102,400 @@ const updatedVehicle = {
   longitude: -43.9943,
   bearing: 70,
 };
+
+interface MapRenderMeasurement {
+  durationMs: number;
+  changedLayers: Record<'stops' | 'userLocation' | 'route' | 'vehicles', boolean>;
+  renderedLayers: Record<'stops' | 'userLocation' | 'route' | 'vehicles', boolean>;
+  featureCounts: {
+    stops: number;
+    routePaths: number;
+    vehicles: number;
+    userLocation: number;
+  };
+}
+
+interface MapSceneRun {
+  strategy: 'full-render-reference' | 'incremental';
+  measurements: Array<{
+    change: string;
+    renderDurationMs: number;
+    renderDurationSamplesMs: number[];
+    rendererCount: number;
+    changedLayers: MapRenderMeasurement['changedLayers'];
+    renderedLayers: MapRenderMeasurement['renderedLayers'];
+    featureCounts: MapRenderMeasurement['featureCounts'];
+    retainedLayers: Record<'stop' | 'route' | 'vehicle', boolean>;
+  }>;
+}
+
+type MapLayerKey = 'stop' | 'route' | 'vehicle';
+
+interface MapLayerSnapshot {
+  stop: Element | null;
+  route: Element | null;
+  vehicle: Element | null;
+}
+
+interface BenchmarkWindow extends Window {
+  __onibusBhMapRenderBenchmark?: {
+    forceFullRender: boolean;
+    measurements: MapRenderMeasurement[];
+  };
+  __mapLayerSnapshots?: Record<string, MapLayerSnapshot>;
+}
+
+const initialVehicleLayerSelectors = {
+  stop: '.leaflet-marker-icon[title="Rod Anel Rodoviário Celso Mello Azevedo, 11749"]',
+  route: 'path.map-route-base-path',
+  vehicle: '.leaflet-marker-icon[title="8350 - 40743"]',
+};
+
+async function captureMapLayerSnapshot(
+  page: Page,
+  snapshotName: string,
+  selectors: Record<MapLayerKey, string>,
+) {
+  await page.evaluate(
+    ({ snapshotName, selectors }) => {
+      const nodes = Object.fromEntries(
+        Object.entries(selectors).map(([key, selector]) => [key, document.querySelector(selector)]),
+      ) as MapLayerSnapshot;
+      if (Object.values(nodes).some(node => !node)) {
+        throw new Error(`Camadas anteriores a ${snapshotName} não encontradas.`);
+      }
+
+      const trackingWindow = window as BenchmarkWindow;
+      trackingWindow.__mapLayerSnapshots ??= {};
+      trackingWindow.__mapLayerSnapshots[snapshotName] = nodes;
+    },
+    { snapshotName, selectors },
+  );
+}
+
+async function compareMapLayerSnapshot(
+  page: Page,
+  snapshotName: string,
+  selectors: Record<MapLayerKey, string>,
+): Promise<Record<MapLayerKey, boolean>> {
+  return page.evaluate(
+    ({ snapshotName, selectors }) => {
+      const snapshot = (window as BenchmarkWindow).__mapLayerSnapshots?.[snapshotName];
+      if (!snapshot) {
+        throw new Error(`Snapshot de camadas ${snapshotName} não encontrado.`);
+      }
+
+      return {
+        stop: snapshot.stop === document.querySelector(selectors.stop),
+        route: snapshot.route === document.querySelector(selectors.route),
+        vehicle: snapshot.vehicle === document.querySelector(selectors.vehicle),
+      };
+    },
+    { snapshotName, selectors },
+  );
+}
+
+async function waitForRenderMeasurement(page: Page, previousCount: number) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+      ),
+    )
+    .toBeGreaterThan(previousCount);
+
+  const newMeasurements = await page.evaluate(
+    previousCount =>
+      (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.slice(previousCount) ??
+      [],
+    previousCount,
+  );
+  const latestMeasurement = newMeasurements.at(-1);
+  if (!latestMeasurement) {
+    throw new Error('A atualização não produziu uma medição de renderização.');
+  }
+  return latestMeasurement;
+}
+
+function countRenderedLayers(layers: MapRenderMeasurement['renderedLayers']): number {
+  return Object.values(layers).filter(Boolean).length;
+}
+
+function medianDuration(values: number[]): number {
+  const sortedValues = [...values].sort((left, right) => left - right);
+  return sortedValues[Math.floor(sortedValues.length / 2)] ?? 0;
+}
+
+async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Promise<MapSceneRun> {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(
+    ({ settings, forceFullRender }) => {
+      localStorage.setItem('onibus-bh-theme', 'light');
+      localStorage.setItem('onibus-bh-alert-settings', JSON.stringify(settings));
+      (window as BenchmarkWindow).__onibusBhMapRenderBenchmark = {
+        forceFullRender,
+        measurements: [],
+      };
+    },
+    { settings: alertSettings, forceFullRender },
+  );
+  await mockMapTiles(page);
+
+  let updateVehicleOnNextRequest = false;
+  let nextVehicleIsUpdated = true;
+  await page.route('**/api/**', async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    let body: unknown = {};
+
+    if (pathname === '/api/paradas/13566/previsoes') {
+      body = { predictions };
+    } else if (pathname === '/api/itinerarios/53565') {
+      body = { route: currentRoute };
+    } else if (pathname === '/api/itinerarios/53565/veiculos') {
+      body = { vehicles: currentVehicles };
+    } else if (pathname === '/api/itinerarios/53564') {
+      body = { route: vehicleUpdateRoute };
+    } else if (pathname === '/api/itinerarios/53564/veiculos') {
+      const shouldUpdateVehicle = updateVehicleOnNextRequest;
+      updateVehicleOnNextRequest = false;
+      body = {
+        vehicles: [
+          shouldUpdateVehicle
+            ? nextVehicleIsUpdated
+              ? updatedVehicle
+              : initialVehicle
+            : initialVehicle,
+        ],
+      };
+      if (shouldUpdateVehicle) {
+        nextVehicleIsUpdated = !nextVehicleIsUpdated;
+      }
+    } else if (pathname === '/api/paradas/proximas') {
+      body = { stops: [] };
+    } else if (pathname.includes('/mobilibus/projetos/501/pontos')) {
+      body = { stops: [] };
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+  });
+
+  await page.goto('/');
+
+  const stopSelector = initialVehicleLayerSelectors.stop;
+  const routeSelector = initialVehicleLayerSelectors.route;
+  const selectedVehicleTooltip = page.locator('.leaflet-tooltip.map-vehicle-tooltip').first();
+  await expect(page.locator(stopSelector)).toHaveCount(1);
+  await expect(page.locator(routeSelector)).toHaveCount(1);
+  await expect(selectedVehicleTooltip).toContainText('8350');
+
+  const measurements: MapSceneRun['measurements'] = [];
+  let priorCount = await page.evaluate(
+    () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+  );
+
+  const vehicleSamples: MapRenderMeasurement[] = [];
+  let vehicleUpdateLayers: Record<MapLayerKey, boolean> = {
+    stop: false,
+    route: false,
+    vehicle: false,
+  };
+  for (let repetition = 0; repetition < 7; repetition += 1) {
+    const snapshotName = `before-vehicle-update-${repetition}`;
+    await captureMapLayerSnapshot(page, snapshotName, initialVehicleLayerSelectors);
+    const nextVehicleResponse = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/itinerarios/53564/veiculos';
+    });
+    updateVehicleOnNextRequest = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const vehicleResponse = await nextVehicleResponse;
+    expect(vehicleResponse.ok()).toBe(true);
+    await expect(selectedVehicleTooltip).toContainText('8350');
+    await expect(page.locator(stopSelector)).toHaveCount(1);
+    await expect(page.locator(routeSelector)).toHaveCount(1);
+    const sample = await waitForRenderMeasurement(page, priorCount);
+    vehicleUpdateLayers = await compareMapLayerSnapshot(
+      page,
+      snapshotName,
+      initialVehicleLayerSelectors,
+    );
+    expect(sample.changedLayers).toEqual({
+      stops: false,
+      userLocation: false,
+      route: false,
+      vehicles: true,
+    });
+    priorCount = await page.evaluate(
+      () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+    );
+    vehicleSamples.push(sample);
+  }
+  expect(vehicleUpdateLayers).toEqual(
+    forceFullRender
+      ? { stop: false, route: false, vehicle: false }
+      : { stop: true, route: true, vehicle: false },
+  );
+  const vehicleUpdateMeasurement = vehicleSamples.at(-1);
+  if (!vehicleUpdateMeasurement) {
+    throw new Error('A atualização de veículo não produziu uma medição.');
+  }
+  measurements.push({
+    change: 'veículo',
+    renderDurationMs: medianDuration(vehicleSamples.map(sample => sample.durationMs)),
+    renderDurationSamplesMs: vehicleSamples.map(sample => sample.durationMs),
+    rendererCount: countRenderedLayers(vehicleUpdateMeasurement.renderedLayers),
+    changedLayers: vehicleUpdateMeasurement.changedLayers,
+    renderedLayers: vehicleUpdateMeasurement.renderedLayers,
+    featureCounts: vehicleUpdateMeasurement.featureCounts,
+    retainedLayers: vehicleUpdateLayers,
+  });
+  priorCount = await page.evaluate(
+    () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+  );
+
+  const line8151Selector = '.leaflet-marker-icon[title="8151 - 40744"]';
+  let selectedVehicleSelector = initialVehicleLayerSelectors.vehicle;
+  let selectionLayers: Record<MapLayerKey, boolean> = {
+    stop: false,
+    route: false,
+    vehicle: false,
+  };
+  const selectionSamples: MapRenderMeasurement[] = [];
+  for (let repetition = 0; repetition < 7; repetition += 1) {
+    const selects8151 = repetition % 2 === 0;
+    const nextServiceId = selects8151 ? '53565' : '53564';
+    const nextVehicleSelector = selects8151
+      ? line8151Selector
+      : initialVehicleLayerSelectors.vehicle;
+    const snapshotName = `before-selection-${repetition}`;
+    await captureMapLayerSnapshot(page, snapshotName, {
+      stop: stopSelector,
+      route: routeSelector,
+      vehicle: selectedVehicleSelector,
+    });
+    const selectedRouteResponse = page.waitForResponse(response => {
+      return new URL(response.url()).pathname === `/api/itinerarios/${nextServiceId}`;
+    });
+    const selectedVehiclesResponse = page.waitForResponse(response => {
+      return new URL(response.url()).pathname === `/api/itinerarios/${nextServiceId}/veiculos`;
+    });
+    await page
+      .getByRole('button', {
+        name: selects8151 ? /8151 para Centro/ : /8350 para Estação São Gabriel/,
+      })
+      .click();
+    const [routeResponse, vehiclesResponse] = await Promise.all([
+      selectedRouteResponse,
+      selectedVehiclesResponse,
+    ]);
+    expect(routeResponse.ok()).toBe(true);
+    expect(vehiclesResponse.ok()).toBe(true);
+
+    await expect(page.locator(nextVehicleSelector).first()).toBeVisible();
+    const sample = await waitForRenderMeasurement(page, priorCount);
+    selectionLayers = await compareMapLayerSnapshot(page, snapshotName, {
+      stop: stopSelector,
+      route: routeSelector,
+      vehicle: nextVehicleSelector,
+    });
+    expect(sample.changedLayers).toEqual({
+      stops: false,
+      userLocation: false,
+      route: true,
+      vehicles: true,
+    });
+    priorCount = await page.evaluate(
+      () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+    );
+    selectionSamples.push(sample);
+    selectedVehicleSelector = nextVehicleSelector;
+  }
+  expect(selectionLayers).toEqual(
+    forceFullRender
+      ? { stop: false, route: false, vehicle: false }
+      : { stop: true, route: false, vehicle: false },
+  );
+  const selectionMeasurement = selectionSamples.at(-1);
+  if (!selectionMeasurement) {
+    throw new Error('A seleção não produziu uma medição.');
+  }
+  measurements.push({
+    change: 'seleção e itinerário',
+    renderDurationMs: medianDuration(selectionSamples.map(sample => sample.durationMs)),
+    renderDurationSamplesMs: selectionSamples.map(sample => sample.durationMs),
+    rendererCount: countRenderedLayers(selectionMeasurement.renderedLayers),
+    changedLayers: selectionMeasurement.changedLayers,
+    renderedLayers: selectionMeasurement.renderedLayers,
+    featureCounts: selectionMeasurement.featureCounts,
+    retainedLayers: selectionLayers,
+  });
+  priorCount = await page.evaluate(
+    () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+  );
+
+  const nearbyStopsToggle = page.getByRole('button', { name: 'Mostrar pontos' });
+  const nearbyStopsSamples: MapRenderMeasurement[] = [];
+  let nearbyStopsLayers: Record<MapLayerKey, boolean> = {
+    stop: false,
+    route: false,
+    vehicle: false,
+  };
+  for (let repetition = 0; repetition < 7; repetition += 1) {
+    const snapshotName = `before-nearby-stops-toggle-${repetition}`;
+    await captureMapLayerSnapshot(page, snapshotName, {
+      stop: stopSelector,
+      route: routeSelector,
+      vehicle: selectedVehicleSelector,
+    });
+    const expectedPressed = repetition % 2 === 0 ? 'false' : 'true';
+    await nearbyStopsToggle.click();
+    await expect(nearbyStopsToggle).toHaveAttribute('aria-pressed', expectedPressed);
+    const sample = await waitForRenderMeasurement(page, priorCount);
+    nearbyStopsLayers = await compareMapLayerSnapshot(page, snapshotName, {
+      stop: stopSelector,
+      route: routeSelector,
+      vehicle: selectedVehicleSelector,
+    });
+    expect(sample.changedLayers).toEqual({
+      stops: true,
+      userLocation: false,
+      route: false,
+      vehicles: false,
+    });
+    priorCount = await page.evaluate(
+      () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+    );
+    nearbyStopsSamples.push(sample);
+  }
+  expect(nearbyStopsLayers).toEqual(
+    forceFullRender
+      ? { stop: false, route: false, vehicle: false }
+      : { stop: false, route: true, vehicle: true },
+  );
+  const nearbyStopsMeasurement = nearbyStopsSamples.at(-1);
+  if (!nearbyStopsMeasurement) {
+    throw new Error('A atualização de paradas não produziu uma medição.');
+  }
+  measurements.push({
+    change: 'paradas próximas',
+    renderDurationMs: medianDuration(nearbyStopsSamples.map(sample => sample.durationMs)),
+    renderDurationSamplesMs: nearbyStopsSamples.map(sample => sample.durationMs),
+    rendererCount: countRenderedLayers(nearbyStopsMeasurement.renderedLayers),
+    changedLayers: nearbyStopsMeasurement.changedLayers,
+    renderedLayers: nearbyStopsMeasurement.renderedLayers,
+    featureCounts: nearbyStopsMeasurement.featureCounts,
+    retainedLayers: nearbyStopsLayers,
+  });
+
+  return {
+    strategy: forceFullRender ? 'full-render-reference' : 'incremental',
+    measurements,
+  };
+}
 
 test('respostas antigas de itinerário não substituem os dados do ônibus selecionado', async ({
   page,
@@ -235,6 +629,129 @@ test('respostas antigas de itinerário não substituem os dados do ônibus selec
   await expect(selectedRoutePath).toHaveAttribute('d', selectedRouteGeometry);
   await page.screenshot({
     path: testInfo.outputPath('itinerario-atual-apos-respostas-antigas.png'),
+    fullPage: true,
+  });
+});
+
+test('uma solicitação de GPS pendente não inicia uma busca após o mapa virar a intenção vigente', async ({
+  page,
+  context,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await context.grantPermissions(['geolocation'], { origin: 'http://127.0.0.1:4173' });
+  await context.addInitScript(
+    ({ settings }) => {
+      localStorage.setItem('onibus-bh-theme', 'light');
+      localStorage.setItem('onibus-bh-alert-settings', JSON.stringify(settings));
+
+      const trackingWindow = window as Window & { __resolvePendingGeolocation?: () => void };
+      const geolocation = {
+        watchPosition(success: PositionCallback) {
+          trackingWindow.__resolvePendingGeolocation = () =>
+            success({
+              coords: {
+                latitude: -19.9162,
+                longitude: -43.9945,
+                accuracy: 10,
+                altitude: null,
+                altitudeAccuracy: null,
+                heading: null,
+                speed: null,
+              },
+              timestamp: Date.now(),
+            });
+          return 1;
+        },
+        clearWatch() {},
+      };
+
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: geolocation,
+      });
+    },
+    { settings: alertSettings },
+  );
+  await mockMapTiles(page);
+
+  let nearbyRequestCount = 0;
+  await page.route('**/api/**', async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    let body: unknown = {};
+
+    if (pathname === '/api/paradas/proximas') {
+      nearbyRequestCount += 1;
+      const query = new URL(route.request().url()).searchParams;
+      body = {
+        stops: [
+          {
+            ...mapAreaStop,
+            latitude: Number(query.get('lat')),
+            longitude: Number(query.get('lng')),
+          },
+        ],
+      };
+    } else if (pathname === '/api/paradas/13566/previsoes') {
+      body = { predictions: [] };
+    } else if (pathname.includes('/mobilibus/projetos/501/pontos')) {
+      body = { stops: [] };
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Usar minha localização' }).click();
+  await expect(page.locator('#map-location-status')).toHaveText('Localizando...');
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Boolean(
+          (window as Window & { __resolvePendingGeolocation?: () => void })
+            .__resolvePendingGeolocation,
+        ),
+      ),
+    )
+    .toBe(true);
+
+  const map = page.locator('.leaflet-container').first();
+  const mapBox = await map.boundingBox();
+  if (!mapBox) throw new Error('Mapa sem área renderizada para arrastar.');
+
+  const centerX = mapBox.x + mapBox.width / 2;
+  const centerY = mapBox.y + mapBox.height / 2;
+  const areaResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/paradas/proximas' && response.ok();
+  });
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX + 140, centerY + 80, { steps: 8 });
+  await page.mouse.up();
+  await areaResponse;
+
+  const search = page.getByRole('textbox', { name: 'Buscar parada ou endereço' });
+  await search.fill('50102');
+  await expect(page.getByRole('button', { name: /50102/ })).toBeVisible();
+  const areaStatus = page.locator('#map-location-status');
+  await expect(areaStatus).toHaveText('Pontos desta área atualizados pelo mapa.');
+  await page.evaluate(() => {
+    (
+      window as Window & { __resolvePendingGeolocation?: () => void }
+    ).__resolvePendingGeolocation?.();
+  });
+  await page.waitForTimeout(100);
+
+  await expect(page.getByRole('button', { name: /50102/ })).toBeVisible();
+  await expect(areaStatus).toHaveText('Pontos desta área atualizados pelo mapa.');
+  await expect(page.getByRole('button', { name: 'Usar minha localização' })).toBeEnabled();
+  expect(nearbyRequestCount).toBe(1);
+  await page.screenshot({
+    path: testInfo.outputPath('gps-pendente-invalidado-pelo-mapa.png'),
     fullPage: true,
   });
 });
@@ -414,240 +931,44 @@ test('respostas antigas do GPS não substituem a área vigente do mapa', async (
   });
 });
 
-test('uma atualização de veículo preserva no mapa as paradas e a rota inalteradas', async ({
+test('a cena do mapa mede o custo integral e incremental em atualizações representativas', async ({
   page,
   context,
 }, testInfo) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await context.addInitScript(
-    ({ settings }) => {
-      localStorage.setItem('onibus-bh-theme', 'light');
-      localStorage.setItem('onibus-bh-alert-settings', JSON.stringify(settings));
-    },
-    { settings: alertSettings },
-  );
-  await mockMapTiles(page);
+  const referencePage = await context.newPage();
+  const baseline = await measureMapSceneUpdates(referencePage, true);
+  const incremental = await measureMapSceneUpdates(page, false);
+  await referencePage.close();
 
-  let vehicleResponseCount = 0;
-  let updateVehicleOnNextRequest = false;
-  await page.route('**/api/**', async route => {
-    const pathname = new URL(route.request().url()).pathname;
-    let body: unknown = {};
-
-    if (pathname === '/api/paradas/13566/previsoes') {
-      body = { predictions };
-    } else if (pathname === '/api/itinerarios/53565') {
-      body = { route: currentRoute };
-    } else if (pathname === '/api/itinerarios/53565/veiculos') {
-      body = { vehicles: currentVehicles };
-    } else if (pathname === '/api/itinerarios/53564') {
-      body = { route: vehicleUpdateRoute };
-    } else if (pathname === '/api/itinerarios/53564/veiculos') {
-      vehicleResponseCount += 1;
-      body = {
-        vehicles: [updateVehicleOnNextRequest ? updatedVehicle : initialVehicle],
-      };
-    } else if (pathname === '/api/paradas/proximas') {
-      body = { stops: [] };
-    } else if (pathname.includes('/mobilibus/projetos/501/pontos')) {
-      body = { stops: [] };
+  const baselineByChange = new Map(baseline.measurements.map(result => [result.change, result]));
+  const comparison = incremental.measurements.map(result => {
+    const reference = baselineByChange.get(result.change);
+    if (!reference) {
+      throw new Error(`Medição de referência ausente para ${result.change}.`);
     }
 
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    });
+    return {
+      change: result.change,
+      renderersAvoided: reference.rendererCount - result.rendererCount,
+      fullRenderDurationMs: reference.renderDurationMs,
+      incrementalRenderDurationMs: result.renderDurationMs,
+      durationDifferenceMs: reference.renderDurationMs - result.renderDurationMs,
+    };
   });
-
-  await page.goto('/');
-
-  const stopSelector =
-    '.leaflet-marker-icon[title="Rod Anel Rodoviário Celso Mello Azevedo, 11749"]';
-  const routeSelector = 'path.map-route-base-path';
-  const vehicleSelector = '.leaflet-marker-icon[title="8350 - 40743"]';
-  const selectedVehicleTooltip = page.locator('.leaflet-tooltip.map-vehicle-tooltip').first();
-  await expect(page.locator(stopSelector)).toHaveCount(1);
-  await expect(page.locator(routeSelector)).toHaveCount(1);
-  await expect(selectedVehicleTooltip).toContainText('8350');
-
-  await page.evaluate(
-    ({ stopSelector, routeSelector, vehicleSelector }) => {
-      const trackingWindow = window as Window & {
-        __mapStopBeforeUpdate?: Element;
-        __mapRouteBeforeUpdate?: Element;
-        __mapVehicleBeforeUpdate?: Element;
-      };
-      const stop = document.querySelector(stopSelector);
-      const route = document.querySelector(routeSelector);
-      const vehicle = document.querySelector(vehicleSelector);
-      if (!stop || !route || !vehicle) {
-        throw new Error('Camadas de parada, rota ou veículo não encontradas.');
-      }
-      trackingWindow.__mapStopBeforeUpdate = stop;
-      trackingWindow.__mapRouteBeforeUpdate = route;
-      trackingWindow.__mapVehicleBeforeUpdate = vehicle;
-    },
-    { stopSelector, routeSelector, vehicleSelector },
-  );
-
-  const nextVehicleResponse = page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return url.pathname === '/api/itinerarios/53564/veiculos';
-  });
-  const startedAt = Date.now();
-  updateVehicleOnNextRequest = true;
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  const vehicleResponse = await nextVehicleResponse;
-  expect(vehicleResponse.ok()).toBe(true);
-
-  await expect(selectedVehicleTooltip).toContainText('8350');
-  await expect(page.locator(stopSelector)).toHaveCount(1);
-  await expect(page.locator(routeSelector)).toHaveCount(1);
-
-  const vehicleUpdateLayers = await page.evaluate(
-    ({ stopSelector, routeSelector, vehicleSelector }) => {
-      const trackingWindow = window as Window & {
-        __mapStopBeforeUpdate?: Element;
-        __mapRouteBeforeUpdate?: Element;
-        __mapVehicleBeforeUpdate?: Element;
-      };
-      return {
-        stop: trackingWindow.__mapStopBeforeUpdate === document.querySelector(stopSelector),
-        route: trackingWindow.__mapRouteBeforeUpdate === document.querySelector(routeSelector),
-        vehicle:
-          trackingWindow.__mapVehicleBeforeUpdate === document.querySelector(vehicleSelector),
-      };
-    },
-    { stopSelector, routeSelector, vehicleSelector },
-  );
-  await expect(vehicleUpdateLayers).toEqual({ stop: true, route: true, vehicle: false });
-
-  const selectionStartedAt = Date.now();
-  await page.evaluate(
-    ({ stopSelector, routeSelector, vehicleSelector }) => {
-      const trackingWindow = window as Window & {
-        __mapStopBeforeSelection?: Element;
-        __mapRouteBeforeSelection?: Element;
-        __mapVehicleBeforeSelection?: Element;
-      };
-      const stop = document.querySelector(stopSelector);
-      const route = document.querySelector(routeSelector);
-      const vehicle = document.querySelector(vehicleSelector);
-      if (!stop || !route || !vehicle) {
-        throw new Error('Camadas anteriores à seleção não encontradas.');
-      }
-      trackingWindow.__mapStopBeforeSelection = stop;
-      trackingWindow.__mapRouteBeforeSelection = route;
-      trackingWindow.__mapVehicleBeforeSelection = vehicle;
-    },
-    { stopSelector, routeSelector, vehicleSelector },
-  );
-
-  const selectedRouteResponse = page.waitForResponse(response => {
-    return new URL(response.url()).pathname === '/api/itinerarios/53565';
-  });
-  const selectedVehiclesResponse = page.waitForResponse(response => {
-    return new URL(response.url()).pathname === '/api/itinerarios/53565/veiculos';
-  });
-  await page.getByRole('button', { name: /8151 para Centro/ }).click();
-  const [routeResponse, vehiclesResponse] = await Promise.all([
-    selectedRouteResponse,
-    selectedVehiclesResponse,
-  ]);
-  expect(routeResponse.ok()).toBe(true);
-  expect(vehiclesResponse.ok()).toBe(true);
-
-  const selectedVehicleSelector = '.leaflet-marker-icon[title="8151 - 40744"]';
-  await expect(page.locator(selectedVehicleSelector).first()).toBeVisible();
-  const selectionLayers = await page.evaluate(
-    ({ stopSelector, routeSelector, selectedVehicleSelector }) => {
-      const trackingWindow = window as Window & {
-        __mapStopBeforeSelection?: Element;
-        __mapRouteBeforeSelection?: Element;
-        __mapVehicleBeforeSelection?: Element;
-      };
-      return {
-        stop: trackingWindow.__mapStopBeforeSelection === document.querySelector(stopSelector),
-        route: trackingWindow.__mapRouteBeforeSelection === document.querySelector(routeSelector),
-        vehicle:
-          trackingWindow.__mapVehicleBeforeSelection ===
-          document.querySelector(selectedVehicleSelector),
-      };
-    },
-    { stopSelector, routeSelector, selectedVehicleSelector },
-  );
-  await expect(selectionLayers).toEqual({ stop: true, route: false, vehicle: false });
-
-  const stopUpdateStartedAt = Date.now();
-  await page.evaluate(
-    ({ stopSelector, routeSelector, selectedVehicleSelector }) => {
-      const trackingWindow = window as Window & {
-        __mapStopBeforeToggle?: Element;
-        __mapRouteBeforeToggle?: Element;
-        __mapVehicleBeforeToggle?: Element;
-      };
-      const stop = document.querySelector(stopSelector);
-      const route = document.querySelector(routeSelector);
-      const vehicle = document.querySelector(selectedVehicleSelector);
-      if (!stop || !route || !vehicle) {
-        throw new Error('Camadas anteriores à atualização de paradas não encontradas.');
-      }
-      trackingWindow.__mapStopBeforeToggle = stop;
-      trackingWindow.__mapRouteBeforeToggle = route;
-      trackingWindow.__mapVehicleBeforeToggle = vehicle;
-    },
-    { stopSelector, routeSelector, selectedVehicleSelector },
-  );
-  const nearbyStopsToggle = page.getByRole('button', { name: 'Mostrar pontos' });
-  await nearbyStopsToggle.click();
-  await expect(nearbyStopsToggle).toHaveAttribute('aria-pressed', 'false');
-  const stopUpdateLayers = await page.evaluate(
-    ({ stopSelector, routeSelector, selectedVehicleSelector }) => {
-      const trackingWindow = window as Window & {
-        __mapStopBeforeToggle?: Element;
-        __mapRouteBeforeToggle?: Element;
-        __mapVehicleBeforeToggle?: Element;
-      };
-      return {
-        stop: trackingWindow.__mapStopBeforeToggle === document.querySelector(stopSelector),
-        route: trackingWindow.__mapRouteBeforeToggle === document.querySelector(routeSelector),
-        vehicle:
-          trackingWindow.__mapVehicleBeforeToggle ===
-          document.querySelector(selectedVehicleSelector),
-      };
-    },
-    { stopSelector, routeSelector, selectedVehicleSelector },
-  );
-  await expect(stopUpdateLayers).toEqual({ stop: false, route: true, vehicle: true });
-
   const measurementPath = testInfo.outputPath('medicao-atualizacao-cena.json');
   await writeFile(
     measurementPath,
     JSON.stringify(
       {
-        baseline: {
-          renderer: 'renderização integral da cena a cada alteração',
-          layersRetainedAfterVehicleUpdate: { stop: false, route: false, vehicle: false },
+        measurement: {
+          source: 'performance.now() ao redor da atualização síncrona da cena Leaflet',
+          comparison: 'mesmo navegador, fixture e sequência de atualizações',
+          baseline: 'força as quatro renderizações de camada após cada mudança',
+          repetitions: { vehicle: 7, selection: 7, nearbyStops: 7 },
         },
-        measurements: [
-          {
-            change: 'veículo',
-            elapsedMs: Date.now() - startedAt,
-            retainedLayers: vehicleUpdateLayers,
-            vehicleRequests: vehicleResponseCount,
-          },
-          {
-            change: 'seleção e itinerário',
-            elapsedMs: Date.now() - selectionStartedAt,
-            retainedLayers: selectionLayers,
-          },
-          {
-            change: 'paradas próximas',
-            elapsedMs: Date.now() - stopUpdateStartedAt,
-            retainedLayers: stopUpdateLayers,
-          },
-        ],
+        baseline,
+        incremental,
+        comparison,
       },
       null,
       2,

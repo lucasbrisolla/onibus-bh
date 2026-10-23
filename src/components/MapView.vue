@@ -53,6 +53,7 @@ import {
   type MapBounds,
   type MapScene,
   type MapSceneInput,
+  type MapSceneLayerChanges,
   type MapScenePopup,
   type MapSceneStop,
   type UserLocation as MapUserLocation,
@@ -61,6 +62,23 @@ import type { MapViewportCommand } from './mapViewportPolicy';
 
 const STOP_CLUSTER_ZOOM_THRESHOLD = 16;
 const STOP_CLUSTER_RADIUS_PX = 44;
+
+interface MapRenderMeasurement {
+  durationMs: number;
+  changedLayers: MapSceneLayerChanges;
+  renderedLayers: MapSceneLayerChanges;
+  featureCounts: {
+    stops: number;
+    routePaths: number;
+    vehicles: number;
+    userLocation: number;
+  };
+}
+
+interface MapRenderBenchmark {
+  forceFullRender: boolean;
+  measurements: MapRenderMeasurement[];
+}
 
 const props = withDefaults(
   defineProps<{
@@ -588,27 +606,45 @@ function renderMapData() {
     return;
   }
 
+  const renderStartedAt = performance.now();
   const result = mapBehavior.dispatch({
     type: 'scene-updated',
     input: buildMapSceneInput(),
   });
   const previousScene = activeMapScene;
   const changedLayers = getChangedMapSceneLayers(previousScene, result.scene);
+  const benchmark = (window as Window & { __onibusBhMapRenderBenchmark?: MapRenderBenchmark })
+    .__onibusBhMapRenderBenchmark;
+  const renderedLayers = benchmark?.forceFullRender
+    ? { stops: true, userLocation: true, route: true, vehicles: true }
+    : changedLayers;
   activeMapScene = result.scene;
-  if (changedLayers.stops) {
+  if (renderedLayers.stops) {
     renderStops(result.scene);
   }
-  if (changedLayers.userLocation) {
+  if (renderedLayers.userLocation) {
     renderUserLocation(result.scene);
   }
-  if (changedLayers.route) {
+  if (renderedLayers.route) {
     renderRoute(result.scene);
   }
-  if (changedLayers.vehicles) {
+  if (renderedLayers.vehicles) {
     renderVehicles(result.scene);
   }
   executeViewportCommand(result.viewport);
   invalidateMapSize();
+
+  benchmark?.measurements.push({
+    durationMs: performance.now() - renderStartedAt,
+    changedLayers,
+    renderedLayers,
+    featureCounts: {
+      stops: result.scene.stops.length,
+      routePaths: result.scene.route?.layers.length ?? 0,
+      vehicles: result.scene.vehicles.length,
+      userLocation: result.scene.userLocation ? 1 : 0,
+    },
+  });
 }
 
 function handleMapZoomEnd() {

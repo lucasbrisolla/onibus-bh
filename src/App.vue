@@ -99,6 +99,7 @@ const DEFAULT_NEARBY_STOPS: NearbyStop[] = [
 const isLocating = ref(false);
 const locationStatus = ref('Use sua localização para encontrar pontos por perto.');
 let nearbyRequestVersion = 0;
+let currentLocationRequestVersion = 0;
 const userLocation = ref<UserLocation | null>(null);
 const activeSection = ref<DashboardSection>('mapa');
 const mapStylePreview = ref<'colorido' | 'monocromatico' | null>(null);
@@ -492,18 +493,30 @@ async function useCurrentLocation() {
     return;
   }
 
+  const locationRequestVersion = ++currentLocationRequestVersion;
+  const requestVersion = ++nearbyRequestVersion;
   isLocating.value = true;
   locationStatus.value = 'Localizando...';
 
   try {
     const location = await currentLocation.request();
+    if (requestVersion !== nearbyRequestVersion) {
+      return;
+    }
+
     userLocation.value = location;
-    await loadNearbyStops(location.latitude, location.longitude);
+    await loadNearbyStops(location.latitude, location.longitude, 'user-location', requestVersion);
   } catch {
+    if (requestVersion !== nearbyRequestVersion) {
+      return;
+    }
+
     statusMessage.value = 'Não foi possível acessar sua localização.';
     locationStatus.value = 'Não foi possível acessar sua localização.';
   } finally {
-    isLocating.value = false;
+    if (locationRequestVersion === currentLocationRequestVersion) {
+      isLocating.value = false;
+    }
   }
 }
 
@@ -511,9 +524,8 @@ async function loadNearbyStops(
   latitude: number,
   longitude: number,
   source: 'user-location' | 'map-area' = 'user-location',
+  requestVersion = ++nearbyRequestVersion,
 ) {
-  const requestVersion = ++nearbyRequestVersion;
-
   try {
     const stops = await fetchNearbyStops(latitude, longitude);
     if (requestVersion !== nearbyRequestVersion) {

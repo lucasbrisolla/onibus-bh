@@ -13,10 +13,8 @@ export interface MapData {
   vehicles: Vehicle[];
 }
 
-export interface MapDataLoaderState {
+export interface MapDataLoaderState extends Omit<MapData, 'serviceId'> {
   serviceId: string | null;
-  route: RoutePoint[];
-  vehicles: Vehicle[];
 }
 
 function findClosestRouteIndex(
