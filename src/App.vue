@@ -16,8 +16,6 @@ import type {
   NearbyStop,
   Prediction,
   PredictionAlertRequest,
-  RoutePoint,
-  Vehicle,
 } from './domain/types';
 import type { MobilibusMapTile, MobilibusStop } from './domain/mobilibusTypes';
 import {
@@ -27,11 +25,7 @@ import {
   fetchRoutePoints,
   fetchVehicles,
 } from './services/apiClient';
-import {
-  createMapDataLoader,
-  describeSelectedVehicleApproach,
-  selectMapServiceId,
-} from './services/mapDataService';
+import { createMapDataLoader, describeSelectedVehicleApproach } from './services/mapDataService';
 import { createNotificationService, type PermissionState } from './services/notificationService';
 import { createMobilibusCatalog } from './services/mobilibusCatalog';
 import { createPredictionMonitor } from './services/predictionMonitor';
@@ -104,6 +98,7 @@ const DEFAULT_NEARBY_STOPS: NearbyStop[] = [
 
 const isLocating = ref(false);
 const locationStatus = ref('Use sua localização para encontrar pontos por perto.');
+let nearbyRequestVersion = 0;
 const userLocation = ref<UserLocation | null>(null);
 const activeSection = ref<DashboardSection>('mapa');
 const mapStylePreview = ref<'colorido' | 'monocromatico' | null>(null);
@@ -140,9 +135,6 @@ const mobilibusDeparturesStatus = toRef(mobilibusCatalog.state, 'departuresStatu
 const mobilibusDepartures = toRef(mobilibusCatalog.state, 'departures');
 const mobilibusDeparturesError = toRef(mobilibusCatalog.state, 'departuresError');
 const isSelectedMobilibusStopFavorite = toRef(mobilibusCatalog.state, 'isSelectedStopFavorite');
-const route = ref<RoutePoint[]>([]);
-const vehicles = ref<Vehicle[]>([]);
-const activeMapServiceId = ref<string | null>(null);
 const themeMode = useStorage<ThemeMode>('onibus-bh-theme', loadThemeMode(), undefined, {
   writeDefaults: false,
   serializer: {
@@ -206,6 +198,8 @@ const editingFavoriteKey = ref<string | null>(null);
 const favoriteAliasDraft = ref('');
 const pendingFavoriteRemovalKey = ref<string | null>(null);
 const mapDataLoader = createMapDataLoader({ fetchRoutePoints, fetchVehicles });
+const route = toRef(mapDataLoader.state, 'route');
+const vehicles = toRef(mapDataLoader.state, 'vehicles');
 const predictionQueryScope = createQueryScope();
 const predictionMonitor = createPredictionMonitor({
   initialSettings: loadSettings(),
@@ -518,8 +512,15 @@ async function loadNearbyStops(
   longitude: number,
   source: 'user-location' | 'map-area' = 'user-location',
 ) {
+  const requestVersion = ++nearbyRequestVersion;
+
   try {
-    stopSelection.setNearbyStops(await fetchNearbyStops(latitude, longitude));
+    const stops = await fetchNearbyStops(latitude, longitude);
+    if (requestVersion !== nearbyRequestVersion) {
+      return;
+    }
+
+    stopSelection.setNearbyStops(stops);
     if (source === 'user-location') {
       locationStatus.value = 'Você está aqui. Pontos próximos atualizados pelo GPS.';
       return;
@@ -527,6 +528,10 @@ async function loadNearbyStops(
 
     locationStatus.value = 'Pontos desta área atualizados pelo mapa.';
   } catch (error) {
+    if (requestVersion !== nearbyRequestVersion) {
+      return;
+    }
+
     statusMessage.value =
       error instanceof Error ? error.message : 'Erro ao consultar paradas próximas.';
     locationStatus.value =
@@ -545,32 +550,11 @@ async function refreshMapData(
   lineCode: string,
   preferredPrediction: Prediction | null = null,
 ) {
-  const serviceId =
-    preferredPrediction?.serviceId && Number.isFinite(preferredPrediction.minutes)
-      ? preferredPrediction.serviceId
-      : selectMapServiceId(nextPredictions, lineCode);
-
-  if (!serviceId) {
-    activeMapServiceId.value = null;
-    route.value = [];
-    vehicles.value = [];
-    return;
-  }
-
-  activeMapServiceId.value = serviceId;
-
-  try {
-    const data = await mapDataLoader.load(serviceId);
-    if (!data || data.serviceId !== activeMapServiceId.value) {
-      return;
-    }
-
-    route.value = data.route;
-    vehicles.value = data.vehicles;
-  } catch {
-    route.value = [];
-    vehicles.value = [];
-  }
+  await mapDataLoader.update({
+    predictions: nextPredictions,
+    lineCode,
+    preferredPrediction,
+  });
 }
 
 function handlePollingResume() {

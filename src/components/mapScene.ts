@@ -72,6 +72,13 @@ export interface MapScene {
   bounds: MapBounds | null;
 }
 
+export interface MapSceneLayerChanges {
+  stops: boolean;
+  userLocation: boolean;
+  route: boolean;
+  vehicles: boolean;
+}
+
 export interface MapSceneInput {
   monitoredStop?: NearbyStop | null;
   nearbyStops?: readonly NearbyStop[];
@@ -249,5 +256,126 @@ export function createMapScene(input: MapSceneInput = {}): MapScene {
     route,
     vehicles,
     bounds,
+  };
+}
+
+function areCoordinatesEqual(left: MapCoordinate, right: MapCoordinate): boolean {
+  return left.latitude === right.latitude && left.longitude === right.longitude;
+}
+
+function arePopupsEqual(left: MapScenePopup, right: MapScenePopup): boolean {
+  return (
+    left.title === right.title &&
+    left.body.length === right.body.length &&
+    left.body.every((line, index) => line === right.body[index])
+  );
+}
+
+function areLabelsEqual(left: MapSceneLabel | null, right: MapSceneLabel | null): boolean {
+  return (
+    left === right ||
+    (left !== null &&
+      right !== null &&
+      left.text === right.text &&
+      left.secondaryText === right.secondaryText &&
+      left.permanent === right.permanent)
+  );
+}
+
+function areStopsEqual(left: MapScene['stops'], right: MapScene['stops']): boolean {
+  return (
+    left.length === right.length &&
+    left.every((stop, index) => {
+      const nextStop = right[index];
+      return (
+        stop.source.code === nextStop.source.code &&
+        stop.source.publicCode === nextStop.source.publicCode &&
+        stop.source.latitude === nextStop.source.latitude &&
+        stop.source.longitude === nextStop.source.longitude &&
+        stop.source.description === nextStop.source.description &&
+        stop.source.color === nextStop.source.color &&
+        stop.role === nextStop.role &&
+        stop.markerTitle === nextStop.markerTitle &&
+        areCoordinatesEqual(stop.coordinate, nextStop.coordinate) &&
+        arePopupsEqual(stop.popup, nextStop.popup) &&
+        areLabelsEqual(stop.label, nextStop.label)
+      );
+    })
+  );
+}
+
+function areUserLocationsEqual(
+  left: MapScene['userLocation'],
+  right: MapScene['userLocation'],
+): boolean {
+  return (
+    left === right ||
+    (left !== null &&
+      right !== null &&
+      areCoordinatesEqual(left.coordinate, right.coordinate) &&
+      left.markerTitle === right.markerTitle &&
+      arePopupsEqual(left.popup, right.popup))
+  );
+}
+
+function areRoutesEqual(left: MapScene['route'], right: MapScene['route']): boolean {
+  return (
+    left === right ||
+    (left !== null &&
+      right !== null &&
+      left.coordinates.length === right.coordinates.length &&
+      left.coordinates.every((point, index) =>
+        areCoordinatesEqual(point, right.coordinates[index]),
+      ) &&
+      left.layers.length === right.layers.length &&
+      left.layers.every((layer, index) => {
+        const nextLayer = right.layers[index];
+        return (
+          layer.kind === nextLayer.kind &&
+          layer.color === nextLayer.color &&
+          layer.dashPattern === nextLayer.dashPattern &&
+          layer.lineCap === nextLayer.lineCap &&
+          layer.lineJoin === nextLayer.lineJoin &&
+          layer.opacity === nextLayer.opacity &&
+          layer.weight === nextLayer.weight
+        );
+      }))
+  );
+}
+
+function areVehiclesEqual(left: MapScene['vehicles'], right: MapScene['vehicles']): boolean {
+  return (
+    left.length === right.length &&
+    left.every((vehicle, index) => {
+      const nextVehicle = right[index];
+      return (
+        vehicle.source.latitude === nextVehicle.source.latitude &&
+        vehicle.source.longitude === nextVehicle.source.longitude &&
+        vehicle.source.color === nextVehicle.source.color &&
+        vehicle.source.lineCode === nextVehicle.source.lineCode &&
+        vehicle.source.vehicleId === nextVehicle.source.vehicleId &&
+        vehicle.source.bearing === nextVehicle.source.bearing &&
+        areCoordinatesEqual(vehicle.coordinate, nextVehicle.coordinate) &&
+        vehicle.markerTitle === nextVehicle.markerTitle &&
+        vehicle.isHighlighted === nextVehicle.isHighlighted &&
+        areLabelsEqual(vehicle.label, nextVehicle.label)
+      );
+    })
+  );
+}
+
+export function getChangedMapSceneLayers(
+  previous: MapScene | null,
+  current: MapScene,
+): MapSceneLayerChanges {
+  if (!previous) {
+    return { stops: true, userLocation: true, route: true, vehicles: true };
+  }
+
+  return {
+    stops: !areStopsEqual(previous.stops, current.stops),
+    userLocation: !areUserLocationsEqual(previous.userLocation, current.userLocation),
+    route: !areRoutesEqual(previous.route, current.route),
+    vehicles: !areVehiclesEqual(previous.vehicles, current.vehicles),
   };
 }

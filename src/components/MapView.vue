@@ -49,6 +49,7 @@ import {
   mapVehicleTooltipClassName,
 } from './mapMarkerStyles';
 import {
+  getChangedMapSceneLayers,
   type MapBounds,
   type MapScene,
   type MapSceneInput,
@@ -591,11 +592,21 @@ function renderMapData() {
     type: 'scene-updated',
     input: buildMapSceneInput(),
   });
+  const previousScene = activeMapScene;
+  const changedLayers = getChangedMapSceneLayers(previousScene, result.scene);
   activeMapScene = result.scene;
-  renderStops(result.scene);
-  renderUserLocation(result.scene);
-  renderRoute(result.scene);
-  renderVehicles(result.scene);
+  if (changedLayers.stops) {
+    renderStops(result.scene);
+  }
+  if (changedLayers.userLocation) {
+    renderUserLocation(result.scene);
+  }
+  if (changedLayers.route) {
+    renderRoute(result.scene);
+  }
+  if (changedLayers.vehicles) {
+    renderVehicles(result.scene);
+  }
   executeViewportCommand(result.viewport);
   invalidateMapSize();
 }
@@ -726,10 +737,14 @@ watch(
     <div
       class="map-location-control tw:absolute tw:right-[26px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[280px] tw:justify-items-end tw:gap-[7px] tw:max-[920px]:top-3 tw:max-[920px]:right-4 tw:max-[920px]:max-w-[44px]"
     >
+      <p id="map-location-status" class="tw:sr-only" role="status" aria-live="polite">
+        {{ locationStatus }}
+      </p>
       <button
         type="button"
         class="primary map-location-button tw:grid tw:touch-manipulation tw:size-12 tw:place-items-center tw:rounded-[14px]! tw:border-bh-primary tw:bg-bh-primary tw:p-0! tw:text-bh-on-primary tw:shadow-[0_12px_32px_var(--bh-accent-28)] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:size-[42px] tw:max-[920px]:rounded-xl!"
         :aria-label="isLocating ? 'Localizando sua posição' : 'Usar minha localização'"
+        aria-describedby="map-location-status"
         :title="isLocating ? 'Localizando sua posição' : 'Usar minha localização'"
         :disabled="isLocating"
         :class="[

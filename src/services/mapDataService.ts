@@ -1,3 +1,4 @@
+import { reactive } from 'vue';
 import type {
   NearbyStop,
   Prediction,
@@ -8,6 +9,12 @@ import type {
 
 export interface MapData {
   serviceId: string;
+  route: RoutePoint[];
+  vehicles: Vehicle[];
+}
+
+export interface MapDataLoaderState {
+  serviceId: string | null;
   route: RoutePoint[];
   vehicles: Vehicle[];
 }
@@ -129,21 +136,63 @@ export function createMapDataLoader(fetchers: {
   fetchRoutePoints: (serviceId: string) => Promise<RoutePoint[]>;
   fetchVehicles: (serviceId: string) => Promise<Vehicle[]>;
 }) {
-  let requestId = 0;
+  let requestVersion = 0;
+  const state = reactive<MapDataLoaderState>({
+    serviceId: null,
+    route: [],
+    vehicles: [],
+  });
 
-  return {
-    async load(serviceId: string): Promise<MapData | null> {
-      const currentRequestId = ++requestId;
+  async function load(serviceId: string): Promise<MapData | null> {
+    const currentRequestVersion = ++requestVersion;
+    state.serviceId = serviceId;
+
+    try {
       const [route, vehicles] = await Promise.all([
         fetchers.fetchRoutePoints(serviceId),
         fetchers.fetchVehicles(serviceId),
       ]);
 
-      if (currentRequestId !== requestId) {
+      if (currentRequestVersion !== requestVersion) {
         return null;
       }
 
+      state.route = route;
+      state.vehicles = vehicles;
       return { serviceId, route, vehicles };
+    } catch {
+      if (currentRequestVersion !== requestVersion) {
+        return null;
+      }
+
+      state.route = [];
+      state.vehicles = [];
+      return null;
+    }
+  }
+
+  return {
+    state,
+    async update(input: {
+      predictions: Prediction[];
+      lineCode: string;
+      preferredPrediction?: Prediction | null;
+    }): Promise<MapData | null> {
+      const serviceId =
+        input.preferredPrediction?.serviceId && Number.isFinite(input.preferredPrediction.minutes)
+          ? input.preferredPrediction.serviceId
+          : selectMapServiceId(input.predictions, input.lineCode);
+
+      if (!serviceId) {
+        requestVersion += 1;
+        state.serviceId = null;
+        state.route = [];
+        state.vehicles = [];
+        return null;
+      }
+
+      return load(serviceId);
     },
+    load,
   };
 }
