@@ -1,5 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import {
+  mapSceneRenderingPolicy,
+  type MapSceneRenderingStrategy,
+} from '../src/components/mapSceneRenderingPolicy';
 import { mockMapTiles } from './helpers';
 
 const alertSettings = {
@@ -58,6 +62,12 @@ const vehicleUpdateRoute = [
   { latitude: -19.9149, longitude: -43.9939 },
 ];
 
+const routeUpdateRoute = [
+  { latitude: -19.9164, longitude: -43.9954 },
+  { latitude: -19.9151, longitude: -43.9944 },
+  { latitude: -19.9145, longitude: -43.9932 },
+];
+
 const currentVehicles = [
   {
     latitude: -19.9154,
@@ -105,6 +115,7 @@ const updatedVehicle = {
 
 interface MapRenderMeasurement {
   durationMs: number;
+  strategy: MapSceneRenderingStrategy;
   changedLayers: Record<'stops' | 'userLocation' | 'route' | 'vehicles', boolean>;
   renderedLayers: Record<'stops' | 'userLocation' | 'route' | 'vehicles', boolean>;
   featureCounts: {
@@ -116,9 +127,10 @@ interface MapRenderMeasurement {
 }
 
 interface MapSceneRun {
-  strategy: 'full-render-reference' | 'incremental';
+  strategy: MapSceneRenderingStrategy;
   measurements: Array<{
     change: string;
+    strategy: MapSceneRenderingStrategy;
     renderDurationMs: number;
     renderDurationSamplesMs: number[];
     rendererCount: number;
@@ -140,6 +152,7 @@ interface MapLayerSnapshot {
 interface BenchmarkWindow extends Window {
   __onibusBhMapRenderBenchmark?: {
     forceFullRender: boolean;
+    forceIncremental: boolean;
     measurements: MapRenderMeasurement[];
   };
   __mapLayerSnapshots?: Record<string, MapLayerSnapshot>;
@@ -226,23 +239,32 @@ function medianDuration(values: number[]): number {
   return sortedValues[Math.floor(sortedValues.length / 2)] ?? 0;
 }
 
-async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Promise<MapSceneRun> {
+type MapSceneBenchmarkMode = MapSceneRenderingStrategy | 'production';
+
+async function measureMapSceneUpdates(
+  page: Page,
+  mode: MapSceneBenchmarkMode,
+): Promise<MapSceneRun> {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
-    ({ settings, forceFullRender }) => {
+    ({ settings, mode }) => {
       localStorage.setItem('onibus-bh-theme', 'light');
       localStorage.setItem('onibus-bh-alert-settings', JSON.stringify(settings));
       (window as BenchmarkWindow).__onibusBhMapRenderBenchmark = {
-        forceFullRender,
+        forceFullRender: mode === 'full-render',
+        forceIncremental: mode === 'incremental',
         measurements: [],
       };
     },
-    { settings: alertSettings, forceFullRender },
+    { settings: alertSettings, mode },
   );
   await mockMapTiles(page);
 
   let updateVehicleOnNextRequest = false;
   let nextVehicleIsUpdated = true;
+  let activeVehicle = initialVehicle;
+  let updateRouteOnNextRequest = false;
+  let nextRouteIsUpdated = true;
   await page.route('**/api/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
     let body: unknown = {};
@@ -250,26 +272,33 @@ async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Pro
     if (pathname === '/api/paradas/13566/previsoes') {
       body = { predictions };
     } else if (pathname === '/api/itinerarios/53565') {
-      body = { route: currentRoute };
+      const shouldUpdateRoute = updateRouteOnNextRequest;
+      updateRouteOnNextRequest = false;
+      body = {
+        route: shouldUpdateRoute && nextRouteIsUpdated ? routeUpdateRoute : currentRoute,
+      };
+      if (shouldUpdateRoute) {
+        nextRouteIsUpdated = !nextRouteIsUpdated;
+      }
     } else if (pathname === '/api/itinerarios/53565/veiculos') {
       body = { vehicles: currentVehicles };
     } else if (pathname === '/api/itinerarios/53564') {
-      body = { route: vehicleUpdateRoute };
+      const shouldUpdateRoute = updateRouteOnNextRequest;
+      updateRouteOnNextRequest = false;
+      body = {
+        route: shouldUpdateRoute && nextRouteIsUpdated ? routeUpdateRoute : vehicleUpdateRoute,
+      };
+      if (shouldUpdateRoute) {
+        nextRouteIsUpdated = !nextRouteIsUpdated;
+      }
     } else if (pathname === '/api/itinerarios/53564/veiculos') {
       const shouldUpdateVehicle = updateVehicleOnNextRequest;
       updateVehicleOnNextRequest = false;
-      body = {
-        vehicles: [
-          shouldUpdateVehicle
-            ? nextVehicleIsUpdated
-              ? updatedVehicle
-              : initialVehicle
-            : initialVehicle,
-        ],
-      };
       if (shouldUpdateVehicle) {
+        activeVehicle = nextVehicleIsUpdated ? updatedVehicle : initialVehicle;
         nextVehicleIsUpdated = !nextVehicleIsUpdated;
       }
+      body = { vehicles: [activeVehicle] };
     } else if (pathname === '/api/paradas/proximas') {
       body = { stops: [] };
     } else if (pathname.includes('/mobilibus/projetos/501/pontos')) {
@@ -334,17 +363,20 @@ async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Pro
     );
     vehicleSamples.push(sample);
   }
-  expect(vehicleUpdateLayers).toEqual(
-    forceFullRender
-      ? { stop: false, route: false, vehicle: false }
-      : { stop: true, route: true, vehicle: false },
-  );
+  if (mode !== 'production') {
+    expect(vehicleUpdateLayers).toEqual(
+      mode === 'full-render'
+        ? { stop: false, route: false, vehicle: false }
+        : { stop: true, route: true, vehicle: false },
+    );
+  }
   const vehicleUpdateMeasurement = vehicleSamples.at(-1);
   if (!vehicleUpdateMeasurement) {
     throw new Error('A atualização de veículo não produziu uma medição.');
   }
   measurements.push({
     change: 'veículo',
+    strategy: vehicleUpdateMeasurement.strategy,
     renderDurationMs: medianDuration(vehicleSamples.map(sample => sample.durationMs)),
     renderDurationSamplesMs: vehicleSamples.map(sample => sample.durationMs),
     rendererCount: countRenderedLayers(vehicleUpdateMeasurement.renderedLayers),
@@ -352,6 +384,73 @@ async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Pro
     renderedLayers: vehicleUpdateMeasurement.renderedLayers,
     featureCounts: vehicleUpdateMeasurement.featureCounts,
     retainedLayers: vehicleUpdateLayers,
+  });
+  priorCount = await page.evaluate(
+    () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+  );
+
+  const routeSamples: MapRenderMeasurement[] = [];
+  let routeLayers: Record<MapLayerKey, boolean> = {
+    stop: false,
+    route: false,
+    vehicle: false,
+  };
+  for (let repetition = 0; repetition < 7; repetition += 1) {
+    const snapshotName = `before-route-update-${repetition}`;
+    await captureMapLayerSnapshot(page, snapshotName, {
+      stop: stopSelector,
+      route: routeSelector,
+      vehicle: initialVehicleLayerSelectors.vehicle,
+    });
+    const previousGeometry = await page.locator(routeSelector).getAttribute('d');
+    if (!previousGeometry) throw new Error('Geometria anterior do itinerário ausente.');
+    const nextRouteResponse = page.waitForResponse(response => {
+      return new URL(response.url()).pathname === '/api/itinerarios/53564';
+    });
+    updateRouteOnNextRequest = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    expect((await nextRouteResponse).ok()).toBe(true);
+    await expect
+      .poll(() => page.locator(routeSelector).getAttribute('d'))
+      .not.toBe(previousGeometry);
+    const sample = await waitForRenderMeasurement(page, priorCount);
+    routeLayers = await compareMapLayerSnapshot(page, snapshotName, {
+      stop: stopSelector,
+      route: routeSelector,
+      vehicle: initialVehicleLayerSelectors.vehicle,
+    });
+    expect(sample.changedLayers).toEqual({
+      stops: false,
+      userLocation: false,
+      route: true,
+      vehicles: false,
+    });
+    priorCount = await page.evaluate(
+      () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
+    );
+    routeSamples.push(sample);
+  }
+  if (mode !== 'production') {
+    expect(routeLayers).toEqual(
+      mode === 'full-render'
+        ? { stop: false, route: false, vehicle: false }
+        : { stop: true, route: false, vehicle: true },
+    );
+  }
+  const routeMeasurement = routeSamples.at(-1);
+  if (!routeMeasurement) {
+    throw new Error('A atualização de itinerário não produziu uma medição.');
+  }
+  measurements.push({
+    change: 'itinerário',
+    strategy: routeMeasurement.strategy,
+    renderDurationMs: medianDuration(routeSamples.map(sample => sample.durationMs)),
+    renderDurationSamplesMs: routeSamples.map(sample => sample.durationMs),
+    rendererCount: countRenderedLayers(routeMeasurement.renderedLayers),
+    changedLayers: routeMeasurement.changedLayers,
+    renderedLayers: routeMeasurement.renderedLayers,
+    featureCounts: routeMeasurement.featureCounts,
+    retainedLayers: routeLayers,
   });
   priorCount = await page.evaluate(
     () => (window as BenchmarkWindow).__onibusBhMapRenderBenchmark?.measurements.length ?? 0,
@@ -414,17 +513,20 @@ async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Pro
     selectionSamples.push(sample);
     selectedVehicleSelector = nextVehicleSelector;
   }
-  expect(selectionLayers).toEqual(
-    forceFullRender
-      ? { stop: false, route: false, vehicle: false }
-      : { stop: true, route: false, vehicle: false },
-  );
+  if (mode !== 'production') {
+    expect(selectionLayers).toEqual(
+      mode === 'full-render'
+        ? { stop: false, route: false, vehicle: false }
+        : { stop: true, route: false, vehicle: false },
+    );
+  }
   const selectionMeasurement = selectionSamples.at(-1);
   if (!selectionMeasurement) {
     throw new Error('A seleção não produziu uma medição.');
   }
   measurements.push({
     change: 'seleção e itinerário',
+    strategy: selectionMeasurement.strategy,
     renderDurationMs: medianDuration(selectionSamples.map(sample => sample.durationMs)),
     renderDurationSamplesMs: selectionSamples.map(sample => sample.durationMs),
     rendererCount: countRenderedLayers(selectionMeasurement.renderedLayers),
@@ -471,17 +573,20 @@ async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Pro
     );
     nearbyStopsSamples.push(sample);
   }
-  expect(nearbyStopsLayers).toEqual(
-    forceFullRender
-      ? { stop: false, route: false, vehicle: false }
-      : { stop: false, route: true, vehicle: true },
-  );
+  if (mode !== 'production') {
+    expect(nearbyStopsLayers).toEqual(
+      mode === 'full-render'
+        ? { stop: false, route: false, vehicle: false }
+        : { stop: false, route: true, vehicle: true },
+    );
+  }
   const nearbyStopsMeasurement = nearbyStopsSamples.at(-1);
   if (!nearbyStopsMeasurement) {
     throw new Error('A atualização de paradas não produziu uma medição.');
   }
   measurements.push({
     change: 'paradas próximas',
+    strategy: nearbyStopsMeasurement.strategy,
     renderDurationMs: medianDuration(nearbyStopsSamples.map(sample => sample.durationMs)),
     renderDurationSamplesMs: nearbyStopsSamples.map(sample => sample.durationMs),
     rendererCount: countRenderedLayers(nearbyStopsMeasurement.renderedLayers),
@@ -492,7 +597,7 @@ async function measureMapSceneUpdates(page: Page, forceFullRender: boolean): Pro
   });
 
   return {
-    strategy: forceFullRender ? 'full-render-reference' : 'incremental',
+    strategy: measurements.at(-1)?.strategy ?? 'full-render',
     measurements,
   };
 }
@@ -936,9 +1041,12 @@ test('a cena do mapa mede o custo integral e incremental em atualizações repre
   context,
 }, testInfo) => {
   const referencePage = await context.newPage();
-  const baseline = await measureMapSceneUpdates(referencePage, true);
-  const incremental = await measureMapSceneUpdates(page, false);
+  const candidatePage = await context.newPage();
+  const baseline = await measureMapSceneUpdates(referencePage, 'full-render');
+  const incremental = await measureMapSceneUpdates(candidatePage, 'incremental');
+  const production = await measureMapSceneUpdates(page, 'production');
   await referencePage.close();
+  await candidatePage.close();
 
   const baselineByChange = new Map(baseline.measurements.map(result => [result.change, result]));
   const comparison = incremental.measurements.map(result => {
@@ -953,8 +1061,25 @@ test('a cena do mapa mede o custo integral e incremental em atualizações repre
       fullRenderDurationMs: reference.renderDurationMs,
       incrementalRenderDurationMs: result.renderDurationMs,
       durationDifferenceMs: reference.renderDurationMs - result.renderDurationMs,
+      durationReductionRatio:
+        reference.renderDurationMs > 0
+          ? (reference.renderDurationMs - result.renderDurationMs) / reference.renderDurationMs
+          : 0,
     };
   });
+  const everyScenarioAvoidsEnoughRenderers = comparison.every(
+    result => result.renderersAvoided >= mapSceneRenderingPolicy.minimumRenderersAvoided,
+  );
+  const scenariosWithDurationBenefit = comparison.filter(
+    result =>
+      result.durationReductionRatio >= mapSceneRenderingPolicy.minimumMedianDurationReductionRatio,
+  );
+  const measuredStrategy: MapSceneRenderingStrategy =
+    everyScenarioAvoidsEnoughRenderers &&
+    scenariosWithDurationBenefit.length >=
+      mapSceneRenderingPolicy.minimumScenariosWithDurationBenefit
+      ? 'incremental'
+      : 'full-render';
   const measurementPath = testInfo.outputPath('medicao-atualizacao-cena.json');
   await writeFile(
     measurementPath,
@@ -964,11 +1089,30 @@ test('a cena do mapa mede o custo integral e incremental em atualizações repre
           source: 'performance.now() ao redor da atualização síncrona da cena Leaflet',
           comparison: 'mesmo navegador, fixture e sequência de atualizações',
           baseline: 'força as quatro renderizações de camada após cada mudança',
-          repetitions: { vehicle: 7, selection: 7, nearbyStops: 7 },
+          repetitions: { vehicle: 7, route: 7, selection: 7, nearbyStops: 7 },
+          decisionCriteria: {
+            minimumRenderersAvoided: mapSceneRenderingPolicy.minimumRenderersAvoided,
+            minimumMedianDurationReductionRatio:
+              mapSceneRenderingPolicy.minimumMedianDurationReductionRatio,
+            minimumScenariosWithDurationBenefit:
+              mapSceneRenderingPolicy.minimumScenariosWithDurationBenefit,
+            requiresEveryScenarioToPass: true,
+            durationBenefitScenariosRequired:
+              mapSceneRenderingPolicy.minimumScenariosWithDurationBenefit,
+          },
         },
         baseline,
         incremental,
+        production,
         comparison,
+        decision: {
+          measuredStrategy,
+          configuredStrategy: mapSceneRenderingPolicy.strategy,
+          appliedStrategy: production.strategy,
+          scenariosWithDurationBenefit: scenariosWithDurationBenefit.map(result => result.change),
+          everyScenarioAvoidsEnoughRenderers,
+          benefitDemonstrated: measuredStrategy === 'incremental',
+        },
       },
       null,
       2,
@@ -978,6 +1122,23 @@ test('a cena do mapa mede o custo integral e incremental em atualizações repre
     path: measurementPath,
     contentType: 'application/json',
   });
+
+  expect(baseline.strategy).toBe('full-render');
+  expect(incremental.strategy).toBe('incremental');
+  expect(mapSceneRenderingPolicy.strategy).toBe(measuredStrategy);
+  expect(production.strategy).toBe(measuredStrategy);
+  const expectedRetainedLayers =
+    measuredStrategy === 'incremental'
+      ? [
+          { stop: true, route: true, vehicle: false },
+          { stop: true, route: false, vehicle: true },
+          { stop: true, route: false, vehicle: false },
+          { stop: false, route: true, vehicle: true },
+        ]
+      : Array.from({ length: 4 }, () => ({ stop: false, route: false, vehicle: false }));
+  expect(production.measurements.map(result => result.retainedLayers)).toEqual(
+    expectedRetainedLayers,
+  );
 
   await page.screenshot({
     path: testInfo.outputPath('cena-atualizada-com-camadas-preservadas.png'),

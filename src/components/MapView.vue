@@ -38,6 +38,7 @@ import type { NearbyStop, RoutePoint, Vehicle, VehicleApproachInfo } from '../do
 import { createMapBehavior } from './mapBehavior';
 import { createMapInteractionOptions } from './mapInteractionOptions';
 import { createMapLifecycle, type MapLifecycle } from './mapLifecycle';
+import { mapSceneRenderingPolicy, type MapSceneRenderingStrategy } from './mapSceneRenderingPolicy';
 import {
   getMapMarkerUtilityClasses,
   mapMarkerContentUtilities,
@@ -65,6 +66,7 @@ const STOP_CLUSTER_RADIUS_PX = 44;
 
 interface MapRenderMeasurement {
   durationMs: number;
+  strategy: MapSceneRenderingStrategy;
   changedLayers: MapSceneLayerChanges;
   renderedLayers: MapSceneLayerChanges;
   featureCounts: {
@@ -77,6 +79,7 @@ interface MapRenderMeasurement {
 
 interface MapRenderBenchmark {
   forceFullRender: boolean;
+  forceIncremental: boolean;
   measurements: MapRenderMeasurement[];
 }
 
@@ -615,9 +618,12 @@ function renderMapData() {
   const changedLayers = getChangedMapSceneLayers(previousScene, result.scene);
   const benchmark = (window as Window & { __onibusBhMapRenderBenchmark?: MapRenderBenchmark })
     .__onibusBhMapRenderBenchmark;
-  const renderedLayers = benchmark?.forceFullRender
-    ? { stops: true, userLocation: true, route: true, vehicles: true }
-    : changedLayers;
+  const useIncrementalRendering =
+    benchmark?.forceIncremental ||
+    (!benchmark?.forceFullRender && mapSceneRenderingPolicy.strategy === 'incremental');
+  const renderedLayers = useIncrementalRendering
+    ? changedLayers
+    : { stops: true, userLocation: true, route: true, vehicles: true };
   activeMapScene = result.scene;
   if (renderedLayers.stops) {
     renderStops(result.scene);
@@ -636,6 +642,7 @@ function renderMapData() {
 
   benchmark?.measurements.push({
     durationMs: performance.now() - renderStartedAt,
+    strategy: useIncrementalRendering ? 'incremental' : 'full-render',
     changedLayers,
     renderedLayers,
     featureCounts: {
