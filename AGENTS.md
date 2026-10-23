@@ -10,23 +10,12 @@
 ## Repositório
 
 - Branch principal: `main`
-- Checkout principal: `/home/lucas/onibus-bh`
-
-Antes de retomar:
-
-```sh
-cd /home/lucas/onibus-bh
-git status --short --branch
-```
+- Antes de editar, confira `git status --short --branch` na raiz do checkout.
 
 ## Leitura inicial
 
-Ler nesta ordem:
-
-1. `README.md`
-2. `RETOMADA.md`
-3. `ARCHITECTURE.md`
-4. `DESIGN.md`
+- Leia `README.md` e `RETOMADA.md` para contexto geral.
+- Consulte `ARCHITECTURE.md` em mudanças de estrutura e `DESIGN.md` em mudanças de interface.
 
 ## Escopo deste arquivo
 
@@ -68,17 +57,21 @@ O projeto usa um único contexto de domínio. Consulte `docs/agents/domain.md`.
 ```sh
 npm install
 npm run dev
-npm run test
+npm run test:e2e
+npm run test:e2e:performance
 npm run lint
 npm run build
 ```
 
-Validação completa antes de concluir trabalho relevante:
+Durante ajustes do benchmark de renderização do mapa, rode `npm run test:e2e:performance`.
+Após concluir as mudanças, rode a suíte completa `npm run test:e2e`.
+
+Validação final de trabalho relevante:
 
 ```sh
-npm run test
 npm run lint
 npm run build
+npm run test:e2e
 ```
 
 ## Regras críticas

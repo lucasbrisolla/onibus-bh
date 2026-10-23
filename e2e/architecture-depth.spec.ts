@@ -1036,7 +1036,7 @@ test('respostas antigas do GPS não substituem a área vigente do mapa', async (
   });
 });
 
-test('a cena do mapa mede o custo integral e incremental em atualizações representativas', async ({
+test('a cena do mapa mede o custo integral e incremental em atualizações representativas @performance', async ({
   page,
   context,
 }, testInfo) => {
