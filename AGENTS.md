@@ -10,11 +10,11 @@
 ## Repositório
 
 - Branch principal: `main`
-- Antes de editar, confira `git status --short --branch` na raiz do checkout.
+- Antes de editar, confira `git status --short --branch` na raiz do checkout e preserve alterações preexistentes.
 
 ## Leitura inicial
 
-- Leia `README.md` e `RETOMADA.md` para contexto geral.
+- Leia `README.md` para contexto geral.
 - Consulte `ARCHITECTURE.md` em mudanças de estrutura e `DESIGN.md` em mudanças de interface.
 
 ## Escopo deste arquivo
@@ -63,6 +63,8 @@ npm run lint
 npm run build
 ```
 
+Atualize dependências com `npm run deps:update`; use `npm run deps:update -- --dry-run` para pré-visualizar atualizações dentro das faixas declaradas.
+
 Durante ajustes do benchmark de renderização do mapa, rode `npm run test:e2e:performance`.
 Após concluir as mudanças, rode a suíte completa `npm run test:e2e`.
 
@@ -76,13 +78,10 @@ npm run test:e2e
 
 ## Regras críticas
 
-- Não chamar a SIU diretamente do browser; usar `/api/*`.
-- Em desenvolvimento, preservar o middleware local de `src/server/localApiRouter.ts`.
-- Para previsões, usar o `cod` interno da parada; na UI, mostrar `siu` quando existir.
+- Antes de alterar chamadas à SIU, rotas `/api/*`, middleware local ou identificação de paradas, consulte as regras correspondentes em `ARCHITECTURE.md`.
 - Não desfazer a codificação de coordenadas em `fetchNearbyStops()` sem validar `npm run dev`.
 
 ## Referências rápidas
 
 - Arquitetura: `ARCHITECTURE.md`
 - Design e UX: `DESIGN.md`
-- Estado atual e próximos passos: `RETOMADA.md`

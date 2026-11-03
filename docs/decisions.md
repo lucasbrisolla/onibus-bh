@@ -72,10 +72,10 @@ Este arquivo registra decisões estáveis do produto e da arquitetura para evita
 ## 12. Cada documento tem uma responsabilidade única
 
 - `AGENTS.md`: instruções operacionais para agentes.
-- `RETOMADA.md`: estado atual e próximos passos.
 - `ARCHITECTURE.md`: estrutura técnica e fluxo de dados.
 - `DESIGN.md`: decisões visuais e UX.
 - `docs/decisions.md`: decisões estáveis do projeto.
+- `backlog.md`: pendências e roadmap do produto.
 
 ## 13. Cards de previsão são compactos e orientados ao usuário
 

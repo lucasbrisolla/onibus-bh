@@ -7,11 +7,10 @@ O Ônibus BH usa um único contexto de domínio.
 Leia, nesta ordem:
 
 1. `README.md`, para entender o produto e seus fluxos principais;
-2. `RETOMADA.md`, para conhecer o estado atual e as limitações;
-3. `ARCHITECTURE.md`, para conhecer camadas, integrações e regras técnicas;
-4. `DESIGN.md`, para respeitar decisões visuais e de experiência;
-5. `docs/decisions.md`, para respeitar decisões estáveis de produto e arquitetura;
-6. ADRs relevantes em `docs/adr/`, quando existirem.
+2. `ARCHITECTURE.md`, para conhecer camadas, integrações e regras técnicas;
+3. `DESIGN.md`, para respeitar decisões visuais e de experiência;
+4. `docs/decisions.md`, para respeitar decisões estáveis de produto e arquitetura;
+5. ADRs relevantes em `docs/adr/`, quando existirem.
 
 ## Vocabulário
 
