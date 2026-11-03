@@ -98,6 +98,7 @@ O browser deve sempre consumir `/api/*`, nunca a SIU diretamente.
 Serviços do frontend.
 
 - `apiClient.ts`: cliente HTTP do app.
+- `predictionMonitor.ts`: seleção de previsões, alertas, polling e política de consultas. Cada monitor possui seu próprio `QueryClient`, com refresh sempre consultando a fonte (`staleTime: 0`), sem retries e com retenção de cache por cinco minutos. O acesso HTTP padrão pode ser substituído por `fetchPredictions`; o componente raiz não configura queries. Encerrar o monitor desmonta e limpa esse cliente.
 - `mobilibusCatalog.ts`: catálogo Ótimo/RMBH, cache por tile, deduplicação, concorrência, estados e seleção de ponto.
 - `mapDataService.ts`: seleção de itinerário, rota, veículos e leitura do ônibus selecionado.
 - `notificationService.ts`: Notification API.
@@ -219,3 +220,9 @@ docs/decisions.md
 Execute `npm run test:e2e -- e2e/mobilibus-contract.spec.ts --workers=1` para verificar os quatro recursos com payloads brutos na fronteira de transporte. A fixture usa servidores HTTP locais com a composição real de operações e os adapters local e Vercel. O navegador encaminha as consultas internas para esses servidores e usa o cliente HTTP real; não recebe respostas normalizadas previamente na fixture.
 
 Os cenários verificam identidades, registros inválidos, campos opcionais, classificação de partidas, envelopes de erro, deduplicação e expiração dos quatro TTLs. Também percorrem seleção de ponto e apresentação de partidas na interface. As capturas ficam em `playwright-artifacts/test-results/`; cada cenário anexa ao relatório HTML o JSON com respostas normalizadas e requisições upstream.
+
+## Validar o monitor de previsões
+
+Execute `npm run test:e2e -- e2e/prediction-monitor.spec.ts --workers=1`. As fixtures controlam as respostas de `/api/paradas/:cod/previsoes`, a permissão de notificações e o relógio do navegador. Os cenários verificam isolamento entre instâncias, refresh explícito, agrupamento de refreshes durante uma consulta, polling, encerramento, pausa e retomada de alertas, regra da linha 8350 e descarte de sucesso ou falha de uma parada anterior. O código público aparece na interface; as requisições usam o identificador interno.
+
+O relatório em `playwright-report/index.html` inclui anexos JSON com requisições, resultados e notificações. As capturas da parada atual ficam em `playwright-artifacts/test-results/`.

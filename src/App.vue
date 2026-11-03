@@ -23,8 +23,6 @@ import { createMapDataLoader, describeSelectedVehicleApproach } from './services
 import { createNotificationService } from './services/notificationService';
 import { createMobilibusCatalog } from './services/mobilibusCatalog';
 import { createPredictionMonitor } from './services/predictionMonitor';
-import { queryClient } from './services/queryClient';
-import { createQueryScope, stopPredictionsQueryOptions } from './services/queryOptions';
 import {
   defaultSettings,
   loadFavoriteStops,
@@ -165,11 +163,8 @@ const notificationService = createNotificationService();
 const mapDataLoader = createMapDataLoader({ fetchRoutePoints, fetchVehicles });
 const route = toRef(mapDataLoader.state, 'route');
 const vehicles = toRef(mapDataLoader.state, 'vehicles');
-const predictionQueryScope = createQueryScope();
 const predictionMonitor = createPredictionMonitor({
   initialSettings: loadSettings(),
-  fetchPredictions: stopCode =>
-    queryClient.fetchQuery(stopPredictionsQueryOptions(stopCode, predictionQueryScope)),
   notifyArrival: input => notificationService.notifyArrival(input),
   onContextChange: context => {
     void refreshMapData(context.predictions, context.settings.lineCode, context.selectedPrediction);

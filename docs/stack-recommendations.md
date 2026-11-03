@@ -49,9 +49,8 @@ As regras de alerta, seleção de previsão e notificações continuam no domín
 
 ### Primeira fatia implementada
 
-- `@tanstack/vue-query` foi instalado e o plugin foi registrado em [main.ts](../src/main.ts#L1).
-- O cliente compartilhado e suas políticas ficam em [queryClient.ts](../src/services/queryClient.ts#L1).
-- A consulta de previsões usa `queryClient.fetchQuery` por meio de [queryOptions.ts](../src/services/queryOptions.ts#L1).
+- `@tanstack/vue-query` é usado dentro de [predictionMonitor.ts](../src/services/predictionMonitor.ts). Cada instância mantém seu próprio cliente e encapsula escopo, opções e política de cache.
+- O componente raiz fornece configurações e ações de domínio; não monta queries nem registra um cliente global. O transporte padrão continua sendo o cliente HTTP da API interna e pode ser substituído pela dependência `fetchPredictions`.
 - O `predictionMonitor` continua responsável pelo polling de 10 segundos e pelas regras de alerta nesta primeira etapa. Com `staleTime` igual a zero, cada refresh explícito consulta a fonte, enquanto o QueryClient ainda deduplica chamadas simultâneas e conserva a resposta mais recente.
 
 O próximo corte deve migrar rota e veículos para o mesmo padrão. Depois disso, poderemos retirar responsabilidades equivalentes do monitor e do catálogo sem misturar cache remoto com regras de negócio.
