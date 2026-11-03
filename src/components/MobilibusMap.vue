@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import L from 'leaflet';
+import { ref } from 'vue';
 import 'leaflet/dist/leaflet.css';
 import type {
   MobilibusMapTile,
   MobilibusStop,
   MobilibusStopsStatus,
 } from '../domain/mobilibusTypes';
-import { createMapLifecycle, type MapLifecycle } from './mapLifecycle';
-import { getMapMarkerUtilityClasses, mapMarkerContentUtilities } from './mapMarkerStyles';
-import { MOBILIBUS_STOPS_MIN_ZOOM, tilesFromBounds } from './mobilibusMapTiles';
-
-const DEFAULT_CENTER: L.LatLngTuple = [-19.916342, -43.993759];
+import { useMapSession } from '../composables/useMapSession';
+import { createMobilibusMapScene } from './mobilibusMapScene';
+import { MOBILIBUS_STOPS_MIN_ZOOM } from './mobilibusMapTiles';
 
 const props = withDefaults(
   defineProps<{
@@ -42,119 +39,28 @@ const emit = defineEmits<{
 const mapElement = ref<HTMLElement | null>(null);
 const showStops = ref(true);
 const currentZoom = ref(MOBILIBUS_STOPS_MIN_ZOOM);
-let mapLifecycle: MapLifecycle | null = null;
-let stopLayer: L.LayerGroup | null = null;
-
-const stopIconSvg = `
-  <svg data-map-icon="mobilibus-stop" class="tw:size-[14px] tw:fill-none tw:stroke-current tw:stroke-[2.2] tw:stroke-linecap-round tw:stroke-linejoin-round" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 1 1 16 0" />
-    <circle cx="12" cy="10" r="3" />
-  </svg>
-`;
-
-function createMarkerIcon(isSelected: boolean) {
-  const semanticClassName = isSelected
-    ? 'is-stop is-mobilibus-stop is-selected-mobilibus-stop'
-    : 'is-stop is-mobilibus-stop';
-
-  return L.divIcon({
-    className: [
-      'map-marker',
-      semanticClassName,
-      getMapMarkerUtilityClasses(semanticClassName),
-    ].join(' '),
-    html: '<span class="' + mapMarkerContentUtilities + '">' + stopIconSvg + '</span>',
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-  });
-}
-
-function escapePopupText(value: string): string {
-  return value.replace(/[&<>"']/g, character => {
-    const entities: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    };
-
-    return entities[character] ?? character;
-  });
-}
-
-function renderPopup(stop: MobilibusStop): string {
-  const body = [
-    stop.address,
-    stop.code ? `Código: ${stop.code}` : null,
-    'Ponto da rede Ótimo/RMBH.',
-  ].filter((value): value is string => value !== null);
-
-  return [
-    `<strong>${escapePopupText(stop.name)}</strong>`,
-    ...body.map(line => `<br>${escapePopupText(line)}`),
-  ].join('');
-}
-
-function getMap(): L.Map | null {
-  return mapLifecycle?.getMap() ?? null;
-}
-
-function requestVisibleTiles() {
-  const currentMap = getMap();
-
-  if (!currentMap) {
-    return;
-  }
-
-  currentZoom.value = Math.round(currentMap.getZoom());
-  emit('requestTiles', tilesFromBounds(currentMap.getBounds(), currentZoom.value));
-}
-
-function clearStopLayer() {
-  const currentMap = getMap();
-
-  if (currentMap && stopLayer) {
-    currentMap.removeLayer(stopLayer);
-  }
-  stopLayer = null;
-}
-
-function renderStops() {
-  const currentMap = getMap();
-
-  if (!currentMap) {
-    return;
-  }
-
-  clearStopLayer();
-  stopLayer = L.layerGroup();
-
-  if (showStops.value) {
-    const seenStopIds = new Set<number>();
-    for (const stop of props.stops) {
-      if (seenStopIds.has(stop.stopId)) {
-        continue;
-      }
-
-      seenStopIds.add(stop.stopId);
-      L.marker([stop.latitude, stop.longitude], {
-        icon: createMarkerIcon(props.selectedStopId === stop.stopId),
-        title: stop.name,
-        keyboard: true,
-      })
-        .bindPopup(renderPopup(stop))
-        .on('click', () => emit('selectStop', stop))
-        .addTo(stopLayer);
-    }
-  }
-
-  stopLayer.addTo(currentMap);
-}
+useMapSession({
+  element: mapElement,
+  input: () => ({
+    stops: props.stops,
+    selectedStopId: props.selectedStopId,
+    showStops: showStops.value,
+  }),
+  appearance: () => ({
+    themeMode: props.themeMode,
+    monochromeMap: props.monochromeMap,
+  }),
+  scene: createMobilibusMapScene({
+    requestTiles: tiles => emit('requestTiles', tiles),
+    selectStop: stop => emit('selectStop', stop),
+    zoomChanged: zoom => {
+      currentZoom.value = zoom;
+    },
+  }),
+});
 
 function toggleStops() {
   showStops.value = !showStops.value;
-  renderStops();
 }
 
 function getCompactToggleThemeClasses(isActive: boolean): string {
@@ -168,53 +74,6 @@ function getCompactToggleThemeClasses(isActive: boolean): string {
     ? 'tw:border-[#99f6e4]! tw:bg-[var(--bh-glass-white)]! tw:text-[#0f766e]!'
     : 'tw:border-[#d0d5dd]! tw:bg-[var(--bh-glass-white)]! tw:text-[#344054]!';
 }
-
-onMounted(() => {
-  if (!mapElement.value) {
-    return;
-  }
-
-  mapLifecycle = createMapLifecycle({
-    element: mapElement.value,
-    themeMode: props.themeMode,
-    monochromeMap: props.monochromeMap,
-    initialView: {
-      center: DEFAULT_CENTER,
-      zoom: MOBILIBUS_STOPS_MIN_ZOOM,
-    },
-  });
-  mapLifecycle.mount();
-  mapLifecycle.listen('moveend', requestVisibleTiles);
-  renderStops();
-  requestVisibleTiles();
-  mapLifecycle.invalidateSize();
-});
-
-onBeforeUnmount(() => {
-  mapLifecycle?.destroy();
-  mapLifecycle = null;
-});
-
-watch(
-  () => props.stops,
-  () => renderStops(),
-  { deep: true },
-);
-
-watch(
-  () => props.selectedStopId,
-  () => renderStops(),
-);
-
-watch(
-  () => props.themeMode,
-  themeMode => mapLifecycle?.setTheme(themeMode),
-);
-
-watch(
-  () => props.monochromeMap,
-  monochromeMap => mapLifecycle?.setMonochromeMap(monochromeMap),
-);
 </script>
 
 <template>

@@ -163,8 +163,10 @@ Comportamentos arquiteturais relevantes:
 - com VITE_CARTO_API_KEY, o modo claro usa CartoDB Voyager e o modo escuro usa CartoDB Dark Matter;
 - sem a chave CARTO, os dois temas usam OpenStreetMap, com uma transformação visual no modo escuro;
 - a atribuição do provedor permanece visível nos dois mapas.
-- `mapLifecycle.ts` centraliza montagem, camada-base, controle de zoom, resize, troca de tema, listeners e desmontagem;
-- `MapView.vue` e `MobilibusMap.vue` mantêm apenas suas cenas, eventos e políticas de viewport específicas.
+- `useMapSession.ts` conecta os dados reativos e a aparência ao ciclo de vida e à cena, com observações separadas e limpeza na desmontagem;
+- `mapLifecycle.ts` permanece interno à sessão e centraliza montagem, camada-base, controle de zoom, resize, troca de tema, listeners e desmontagem;
+- `municipalMapScene.ts` e `mobilibusMapScene.ts` mantêm renderização, eventos e políticas de viewport específicos de cada rede;
+- `MapView.vue` e `MobilibusMap.vue` conectam props e eventos à sessão e apresentam os controles. Não acessam diretamente a instância Leaflet.
 - a rota é renderizada em duas camadas Leaflet: base roxa contínua e traço interno sutil animado.
 
 ## Interface mobile

@@ -105,9 +105,10 @@ Este arquivo registra decisões estáveis do produto e da arquitetura para evita
 
 ## 17. O ciclo de vida Leaflet é compartilhado
 
-- Os mapas municipal e Ótimo/RMBH usam `src/components/mapLifecycle.ts` para montar e destruir a instância Leaflet.
-- O módulo compartilhado também concentra camada-base, controle de zoom, ResizeObserver, resize da janela, troca de tema e limpeza de listeners.
-- Cada adapter mantém sua própria cena, seus eventos de domínio e sua política de viewport.
+- Os mapas municipal e Ótimo/RMBH usam `useMapSession` para conectar o estado Vue ao ciclo de vida Leaflet. Os componentes fornecem o elemento, getters separados de dados e aparência e a definição da cena de sua rede.
+- A sessão monta o mapa, registra os eventos da cena, sincroniza tema e opção monocromática, atualiza a cena e libera recursos na desmontagem ou em falhas de inicialização. `mapLifecycle` permanece como implementação interna de montagem, camada-base, zoom, redimensionamento e limpeza de listeners.
+- Cada adapter mantém sua cena, seus eventos de domínio e sua política de viewport. O adapter municipal preserva a atualização incremental e a proteção contra reenquadramento no polling; o metropolitano mantém a consulta de tiles por área visível.
+- A sessão compartilhada não conhece códigos de parada, previsões ou projetos Mobilibus. Não unificar as identidades e os contratos das duas redes.
 
 ## 18. O catálogo metropolitano concentra o estado dos pontos
 
