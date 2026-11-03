@@ -78,7 +78,10 @@ Código server-side compartilhado entre Vercel e ambiente local.
 - `jsonpTransport.ts`: concentra URL-base, `fetch`, timeout, parsing JSONP e tradução de falhas upstream.
 - `jsonp.ts`: parsing isolado de respostas JSONP.
 - `siuClient.ts`: fachada de compatibilidade para os exports históricos do cliente SIU.
-- `normalizers.ts`: adaptação para tipos internos.
+- `normalizers.ts`: adaptação dos dados SIU para tipos internos.
+- `mobilibusNormalizers.ts`: conversão pura de payloads Mobilibus em linhas, horários planejados, pontos e partidas, sem transporte, relógio ou cache.
+- `mobilibusClient.ts`: transporte, timeout, validação de parâmetros, busca e cache dos quatro recursos Mobilibus.
+- `apiOperations.ts`: composição das operações por fonte. A instância padrão mantém um cliente Mobilibus por processo; os adapters local e Vercel compartilham essa composição.
 - `localApiRouter.ts`: suporte a `/api/*` no `npm run dev`.
 - `errors.ts`: tratamento padronizado de erro.
 
@@ -210,3 +213,9 @@ Para decisões estáveis de produto e comportamento, consultar:
 ```text
 docs/decisions.md
 ```
+
+## Validar os contratos Mobilibus
+
+Execute `npm run test:e2e -- e2e/mobilibus-contract.spec.ts --workers=1` para verificar os quatro recursos com payloads brutos na fronteira de transporte. A fixture usa servidores HTTP locais com a composição real de operações e os adapters local e Vercel. O navegador encaminha as consultas internas para esses servidores e usa o cliente HTTP real; não recebe respostas normalizadas previamente na fixture.
+
+Os cenários verificam identidades, registros inválidos, campos opcionais, classificação de partidas, envelopes de erro, deduplicação e expiração dos quatro TTLs. Também percorrem seleção de ponto e apresentação de partidas na interface. As capturas ficam em `playwright-artifacts/test-results/`; cada cenário anexa ao relatório HTML o JSON com respostas normalizadas e requisições upstream.
