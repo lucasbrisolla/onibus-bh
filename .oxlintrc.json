@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "coverage/**",
+    "playwright-report/**",
+    "playwright-artifacts/**",
+    "test-results/**",
+    "node_modules/**"
+  ],
+  "env": {
+    "browser": false,
+    "node": false
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,vue}"],
+      "env": {
+        "browser": true
+      }
+    },
+    {
+      "files": ["src/**/*.test.ts"],
+      "env": {
+        "browser": true,
+        "vitest": true
+      }
+    },
+    {
+      "files": ["e2e/**/*.ts"],
+      "env": {
+        "browser": true,
+        "node": true
+      }
+    },
+    {
+      "files": ["api/**/*.ts", "scripts/**/*.mjs", "*.config.{js,mjs,ts}"],
+      "env": {
+        "node": true
+      }
+    }
+  ]
+}

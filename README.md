@@ -55,6 +55,8 @@ npm run test
 npm run build
 ```
 
+O comando `npm run lint` verifica tipos, executa Oxlint e as regras complementares do ESLint, valida o sistema de design e confere a formatação. Para executar apenas o Oxlint, use `npm run lint:oxlint`. O ESLint mantém as verificações dos templates Vue; a integração desativa nele as regras já executadas pelo Oxlint.
+
 ## Deploy
 
 A aplicação é implantada na Vercel. Use `npm run build` como comando de build e `dist` como diretório de saída. O runtime é Node.js `24.x`.

@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import oxlint from 'eslint-plugin-oxlint';
 import vue from 'eslint-plugin-vue';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -61,4 +62,5 @@ export default [
     },
   },
   prettier,
+  ...(await oxlint.buildFromConfigFile('./.oxlintrc.json')),
 ];

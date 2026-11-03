@@ -15,11 +15,12 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --grep-invert @performance",
     "test:e2e:performance": "playwright test --grep @performance --workers=1 --retries=0 --output playwright-artifacts/performance-results --reporter=list",
-    "lint": "vue-tsc --noEmit && npm run lint:eslint && npm run lint:design && npm run format:check",
+    "lint": "vue-tsc --noEmit && npm run lint:oxlint && npm run lint:eslint && npm run lint:design && npm run format:check",
+    "lint:oxlint": "oxlint . --deny-warnings",
     "lint:eslint": "eslint .",
     "lint:design": "node scripts/check-design-system.mjs",
-    "format": "prettier --write \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .prettierrc.json",
-    "format:check": "prettier --check \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .prettierrc.json"
+    "format": "prettier --write \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .oxlintrc.json .prettierrc.json",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .oxlintrc.json .prettierrc.json"
   },
   "dependencies": {
     "@lucide/vue": "^1.47.0",
@@ -41,9 +42,11 @@
     "@vue/test-utils": "^2.5.1",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-oxlint": "^1.90.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
     "jsdom": "^30.1.0",
+    "oxlint": "^1.90.0",
     "prettier": "^3.9.10",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",

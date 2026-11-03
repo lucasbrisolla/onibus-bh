@@ -122,8 +122,8 @@ export function createFavorites(siu: StopSelection, mobilibus: MobilibusCatalog)
   }
 
   function clear(): void {
-    for (const stop of [...siu.state.favoriteStops]) siu.removeFavorite(stop.code);
-    for (const stop of [...mobilibus.state.favoriteStops]) mobilibus.removeFavoriteStop(stop);
+    for (const stop of siu.state.favoriteStops) siu.removeFavorite(stop.code);
+    for (const stop of mobilibus.state.favoriteStops) mobilibus.removeFavoriteStop(stop);
     state.aliases = {};
     cancelRename();
     cancelRemoval();
