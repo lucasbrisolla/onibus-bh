@@ -98,6 +98,8 @@ Serviços do frontend.
 - `mobilibusCatalog.ts`: catálogo Ótimo/RMBH, cache por tile, deduplicação, concorrência, estados e seleção de ponto.
 - `mapDataService.ts`: seleção de itinerário, rota, veículos e leitura do ônibus selecionado.
 - `notificationService.ts`: Notification API.
+- `favorites.ts`: aliases, edição, confirmação de remoção e limpeza de favoritos. Usa as listas e ações de `stopSelection.ts` e `mobilibusCatalog.ts`, preservando as identidades de cada rede.
+- `preferences.ts`: tema, mapa monocromático, permissão de notificações e restauração dos dados salvos. Recebe as ações de reset de favoritos e alertas; o módulo raiz apenas conecta os serviços à apresentação.
 - `settingsStore.ts`: persistência em `localStorage`.
 
 ### `src/components/`

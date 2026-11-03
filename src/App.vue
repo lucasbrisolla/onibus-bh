@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useEventListener, useStorage } from '@vueuse/core';
+import { useEventListener } from '@vueuse/core';
 import { History, MapPinned, MoonStar, Sun, Trash2 } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, toRef, toRefs, watch } from 'vue';
 import AppShell from './components/AppShell.vue';
 import type { DashboardSection } from './components/AppShell.vue';
 import MapView from './components/MapView.vue';
@@ -10,13 +10,7 @@ import MapStylePreview from './components/MapStylePreview.vue';
 import MobileBottomSheet from './components/MobileBottomSheet.vue';
 import MobilibusLinesPanel from './components/MobilibusLinesPanel.vue';
 import MonitoringPanel from './components/MonitoringPanel.vue';
-import type {
-  AlertSettings,
-  FavoriteStop,
-  NearbyStop,
-  Prediction,
-  PredictionAlertRequest,
-} from './domain/types';
+import type { AlertSettings, NearbyStop, Prediction, PredictionAlertRequest } from './domain/types';
 import type { MobilibusMapTile, MobilibusStop } from './domain/mobilibusTypes';
 import {
   fetchMobilibusDepartures,
@@ -26,7 +20,7 @@ import {
   fetchVehicles,
 } from './services/apiClient';
 import { createMapDataLoader, describeSelectedVehicleApproach } from './services/mapDataService';
-import { createNotificationService, type PermissionState } from './services/notificationService';
+import { createNotificationService } from './services/notificationService';
 import { createMobilibusCatalog } from './services/mobilibusCatalog';
 import { createPredictionMonitor } from './services/predictionMonitor';
 import { queryClient } from './services/queryClient';
@@ -36,12 +30,17 @@ import {
   loadFavoriteStops,
   loadMobilibusFavoriteStops,
   loadSettings,
-  loadThemeMode,
   saveFavoriteStops,
   saveMobilibusFavoriteStops,
   saveSettings,
 } from './services/settingsStore';
-import type { ThemeMode } from './services/settingsStore';
+import {
+  createFavorites,
+  formatAddressTitle,
+  siuFavoriteKey,
+  mobilibusFavoriteKey,
+} from './services/favorites';
+import { createPreferences } from './services/preferences';
 import { createStopSelection, type SelectableStop } from './services/stopSelection';
 import { useCurrentLocation as useCurrentLocationComposable } from './composables/useCurrentLocation';
 
@@ -136,16 +135,6 @@ const mobilibusDeparturesStatus = toRef(mobilibusCatalog.state, 'departuresStatu
 const mobilibusDepartures = toRef(mobilibusCatalog.state, 'departures');
 const mobilibusDeparturesError = toRef(mobilibusCatalog.state, 'departuresError');
 const isSelectedMobilibusStopFavorite = toRef(mobilibusCatalog.state, 'isSelectedStopFavorite');
-const themeMode = useStorage<ThemeMode>('onibus-bh-theme', loadThemeMode(), undefined, {
-  writeDefaults: false,
-  serializer: {
-    read: value => (value === 'dark' ? 'dark' : 'light'),
-    write: value => value,
-  },
-  onError: () => {
-    // O tema continua funcionando em memória quando o storage não está disponível.
-  },
-});
 const darkThemeTokenClasses = [
   'tw:dark:[--tw-color-bh-border:#1f4a47]',
   'tw:dark:[--tw-color-bh-border-accent:#2dd4bf]',
@@ -167,37 +156,12 @@ const darkThemeTokenClasses = [
   'tw:dark:[--tw-color-bh-text:#e5e7eb]',
   'tw:dark:[--tw-color-bh-title:#f9fafb]',
 ].join(' ');
-const monochromeMap = useStorage<boolean>('onibus-bh-map-monochrome', false, undefined, {
-  writeDefaults: false,
-  serializer: {
-    read: value => value === 'true',
-    write: value => (value ? 'true' : 'false'),
-  },
-  onError: () => {
-    // A preferência continua funcionando em memória quando o storage não está disponível.
-  },
-});
 const currentLocation = useCurrentLocationComposable({
   enableHighAccuracy: true,
   timeout: 10_000,
 });
 const showNearbyStops = ref(true);
 const notificationService = createNotificationService();
-const permission = ref(notificationService.getPermission());
-const favoriteAliases = useStorage<Record<string, string>>(
-  'onibus-bh-favorite-aliases',
-  {},
-  undefined,
-  {
-    writeDefaults: false,
-    onError: () => {
-      // Os nomes personalizados continuam disponíveis em memória.
-    },
-  },
-);
-const editingFavoriteKey = ref<string | null>(null);
-const favoriteAliasDraft = ref('');
-const pendingFavoriteRemovalKey = ref<string | null>(null);
 const mapDataLoader = createMapDataLoader({ fetchRoutePoints, fetchVehicles });
 const route = toRef(mapDataLoader.state, 'route');
 const vehicles = toRef(mapDataLoader.state, 'vehicles');
@@ -225,6 +189,35 @@ const stopSelection = createStopSelection({
     },
   },
 });
+const favorites = createFavorites(stopSelection, mobilibusCatalog);
+const {
+  aliases: favoriteAliases,
+  editingKey: editingFavoriteKey,
+  aliasDraft: favoriteAliasDraft,
+  pendingRemovalKey: pendingFavoriteRemovalKey,
+} = toRefs(favorites.state);
+const {
+  displayName: favoriteDisplayName,
+  beginRename: beginFavoriteRename,
+  cancelRename: cancelFavoriteRename,
+  saveAlias: saveFavoriteAlias,
+  askToRemove: askToRemoveFavorite,
+  confirmRemoveMunicipal: confirmRemoveFavorite,
+  confirmRemoveMetropolitan: confirmRemoveMobilibusFavorite,
+  toggleMunicipal: toggleSelectedStopFavorite,
+  toggleMetropolitan: toggleSelectedMobilibusStopFavorite,
+} = favorites;
+const preferences = createPreferences({
+  notifications: notificationService,
+  resetFavorites: favorites.clear,
+  resetAlerts: () => {
+    const resetSettings = { ...defaultSettings };
+    predictionMonitor.updateSettings(resetSettings);
+    saveSettings(resetSettings);
+  },
+});
+const { themeMode, monochromeMap, permission } = toRefs(preferences.state);
+const { permissionLabel, requestPermission, toggleTheme, clearSavedData } = preferences;
 const settings = toRef(predictionMonitor.state, 'settings');
 const predictions = toRef(predictionMonitor.state, 'predictions');
 const lastUpdated = toRef(predictionMonitor.state, 'lastUpdated');
@@ -261,11 +254,6 @@ watch(
   },
   { deep: true },
 );
-
-async function requestPermission(): Promise<PermissionState> {
-  permission.value = await notificationService.requestPermission();
-  return permission.value;
-}
 
 async function startMonitoring(): Promise<void> {
   const nextPermission =
@@ -305,136 +293,6 @@ function retryMobilibusDepartures() {
   void mobilibusCatalog.retryDepartures();
 }
 
-function toggleSelectedMobilibusStopFavorite() {
-  mobilibusCatalog.toggleSelectedStopFavorite();
-}
-
-function removeMobilibusFavoriteStop(stop: MobilibusStop) {
-  mobilibusCatalog.removeFavoriteStop(stop);
-}
-
-function siuFavoriteKey(stop: FavoriteStop): string {
-  return `siu:${stop.code}`;
-}
-
-function mobilibusFavoriteKey(stop: MobilibusStop): string {
-  return `otimo:${stop.projectId}:${stop.stopId}`;
-}
-
-const lowercaseAddressWords = new Set([
-  'a',
-  'as',
-  'ao',
-  'aos',
-  'com',
-  'da',
-  'das',
-  'de',
-  'do',
-  'dos',
-  'e',
-  'em',
-  'na',
-  'nas',
-  'no',
-  'nos',
-  'para',
-  'por',
-]);
-
-function formatAddressTitle(value: string): string {
-  return value
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLocaleLowerCase('pt-BR')
-    .split(' ')
-    .map((word, index) => {
-      if (index > 0 && lowercaseAddressWords.has(word)) {
-        return word;
-      }
-
-      return word.replace(
-        /(^|[-'.])([a-záàâãéêíóôõúüç])/gu,
-        (_match, separator: string, letter: string) =>
-          `${separator}${letter.toLocaleUpperCase('pt-BR')}`,
-      );
-    })
-    .join(' ');
-}
-
-function favoriteDisplayName(key: string, address: string): string {
-  return favoriteAliases.value[key] || formatAddressTitle(address);
-}
-
-function beginFavoriteRename(key: string): void {
-  pendingFavoriteRemovalKey.value = null;
-  editingFavoriteKey.value = key;
-  favoriteAliasDraft.value = favoriteAliases.value[key] ?? '';
-}
-
-function cancelFavoriteRename(): void {
-  editingFavoriteKey.value = null;
-  favoriteAliasDraft.value = '';
-}
-
-function saveFavoriteAlias(key: string): void {
-  const alias = favoriteAliasDraft.value.trim().slice(0, 40);
-  if (alias) {
-    favoriteAliases.value[key] = alias;
-  } else {
-    delete favoriteAliases.value[key];
-  }
-
-  cancelFavoriteRename();
-}
-
-function askToRemoveFavorite(key: string): void {
-  editingFavoriteKey.value = null;
-  pendingFavoriteRemovalKey.value = key;
-}
-
-function confirmRemoveFavorite(stop: FavoriteStop): void {
-  removeFavoriteStop(stop.code);
-  delete favoriteAliases.value[siuFavoriteKey(stop)];
-  pendingFavoriteRemovalKey.value = null;
-}
-
-function confirmRemoveMobilibusFavorite(stop: MobilibusStop): void {
-  removeMobilibusFavoriteStop(stop);
-  delete favoriteAliases.value[mobilibusFavoriteKey(stop)];
-  pendingFavoriteRemovalKey.value = null;
-}
-
-function permissionLabel(value: PermissionState): string {
-  if (value === 'granted') return 'Permitida';
-  if (value === 'denied') return 'Bloqueada';
-  if (value === 'unsupported') return 'Indisponível';
-  return 'Não solicitada';
-}
-
-function clearSavedData(): void {
-  const confirmed = window.confirm(
-    'Limpar alertas, favoritos, nomes e preferências salvos neste dispositivo? Essa ação não pode ser desfeita.',
-  );
-  if (!confirmed) return;
-
-  stopSelection.state.favoriteStops = [];
-  saveFavoriteStops([]);
-  mobilibusCatalog.state.favoriteStops = [];
-  saveMobilibusFavoriteStops([]);
-  favoriteAliases.value = {};
-  const resetSettings = { ...defaultSettings };
-  predictionMonitor.updateSettings(resetSettings);
-  saveSettings(resetSettings);
-  try {
-    window.localStorage.removeItem('onibus-bh-theme');
-    window.localStorage.removeItem('onibus-bh-map-monochrome');
-  } catch {
-    // A página será recarregada com o tema atual se o storage não estiver acessível.
-  }
-  window.location.reload();
-}
-
 function openMobilibusFavoriteStop(stop: MobilibusStop) {
   activeSection.value = 'linhas';
   void mobilibusCatalog.openFavoriteStop(stop);
@@ -442,10 +300,6 @@ function openMobilibusFavoriteStop(stop: MobilibusStop) {
 
 function updateSearch(query: string) {
   stopSelection.updateSearch(query);
-}
-
-function toggleTheme() {
-  themeMode.value = themeMode.value === 'dark' ? 'light' : 'dark';
 }
 
 function toggleNearbyStops(nextValue: boolean) {
@@ -476,14 +330,6 @@ async function createAlertFromPrediction({ prediction, scope }: PredictionAlertR
     lastNotifiedPredictionId: null,
   });
   activeSection.value = 'monitoramento';
-}
-
-function toggleSelectedStopFavorite() {
-  stopSelection.toggleFavorite();
-}
-
-function removeFavoriteStop(stopCode: string) {
-  stopSelection.removeFavorite(stopCode);
 }
 
 async function useCurrentLocation() {
@@ -862,7 +708,7 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="tw:px-3 tw:py-2 tw:text-[.76rem] tw:dark:border-[#28514d] tw:dark:bg-bh-surface-2 tw:dark:text-[#c7d7d4]"
-                    @click="pendingFavoriteRemovalKey = null"
+                    @click="favorites.cancelRemoval"
                   >
                     Manter
                   </button>
@@ -969,7 +815,7 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="tw:px-3 tw:py-2 tw:text-[.76rem] tw:dark:border-[#28514d] tw:dark:bg-bh-surface-2 tw:dark:text-[#c7d7d4]"
-                    @click="pendingFavoriteRemovalKey = null"
+                    @click="favorites.cancelRemoval"
                   >
                     Manter
                   </button>
@@ -1287,7 +1133,7 @@ onBeforeUnmount(() => {
                           ? 'tw:bg-[#fff7ed] tw:text-[#9a3412] tw:dark:bg-[#431f13] tw:dark:text-[#fdba74]'
                           : 'tw:bg-[#f2f4f7] tw:text-[#475467] tw:dark:bg-bh-surface-3 tw:dark:text-[#c7d7d4]'
                     "
-                    >{{ permissionLabel(permission) }}</span
+                    >{{ permissionLabel }}</span
                   >
                 </div>
                 <p
