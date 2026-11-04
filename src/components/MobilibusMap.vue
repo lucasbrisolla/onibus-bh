@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MapPin, Moon, Sun } from '@lucide/vue';
 import { ref } from 'vue';
 import 'leaflet/dist/leaflet.css';
 import type {
@@ -88,38 +89,22 @@ function getCompactToggleThemeClasses(isActive: boolean): string {
     ></div>
 
     <div
-      class="map-toggle-controls tw:absolute tw:left-[18px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[calc(100%-72px)] tw:justify-items-start tw:gap-2 tw:max-[920px]:top-3 tw:max-[920px]:left-3"
+      class="map-toggle-controls tw:absolute tw:right-4 tw:top-3 tw:z-[700] tw:grid tw:justify-items-end tw:gap-2"
     >
       <button
         type="button"
-        class="map-compact-toggle map-points-toggle tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:px-[11px] tw:py-[7px] tw:text-[.76rem] tw:font-extrabold tw:text-[#344054] tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-colors tw:duration-[160ms] tw:max-[920px]:px-[10px_8px_7px_10px]"
+        class="map-compact-toggle map-points-toggle tw:inline-flex tw:size-[42px] tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:p-0 tw:text-[#344054] tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-colors tw:duration-[160ms]"
+        title="Mostrar pontos"
         :class="[{ 'is-active': showStops }, getCompactToggleThemeClasses(showStops)]"
         :aria-pressed="showStops"
         @click="toggleStops"
       >
-        <span>Mostrar pontos</span>
-        <span
-          class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
-          :class="
-            showStops
-              ? themeMode === 'dark'
-                ? 'tw:bg-[#2dd4bf]!'
-                : 'tw:bg-[#0d9488]!'
-              : themeMode === 'dark'
-                ? 'tw:bg-[#28514d]!'
-                : 'tw:bg-[#d0d5dd]!'
-          "
-          aria-hidden="true"
-        >
-          <span
-            class="tw:size-3.5 tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]"
-            :class="showStops ? 'tw:translate-x-3' : ''"
-          ></span>
-        </span>
+        <MapPin class="tw:size-5 tw:stroke-[2.2]" aria-hidden="true" />
+        <span class="tw:sr-only">Mostrar pontos</span>
       </button>
       <button
         type="button"
-        class="map-compact-toggle map-theme-toggle tw:hidden tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:px-[11px] tw:py-[7px] tw:text-[.76rem] tw:font-extrabold tw:text-[#344054] tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-colors tw:duration-[160ms] tw:max-[920px]:inline-flex tw:max-[920px]:px-[10px_8px_7px_10px]"
+        class="map-compact-toggle map-theme-toggle tw:hidden tw:size-[42px] tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:p-0 tw:text-[#344054] tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-colors tw:duration-[160ms] tw:max-[920px]:inline-flex"
         :class="[
           { 'is-active': themeMode === 'dark' },
           getCompactToggleThemeClasses(themeMode === 'dark'),
@@ -127,17 +112,12 @@ function getCompactToggleThemeClasses(isActive: boolean): string {
         :aria-pressed="themeMode === 'dark'"
         @click="emit('toggleTheme')"
       >
-        <span>Modo escuro</span>
-        <span
-          class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
-          :class="themeMode === 'dark' ? 'tw:bg-[#2dd4bf]!' : 'tw:bg-[#d0d5dd]!'"
+        <component
+          :is="themeMode === 'dark' ? Moon : Sun"
+          class="tw:size-5 tw:stroke-[2.2]"
           aria-hidden="true"
-        >
-          <span
-            class="tw:size-3.5 tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]"
-            :class="themeMode === 'dark' ? 'tw:translate-x-3' : ''"
-          ></span>
-        </span>
+        />
+        <span class="tw:sr-only">Modo escuro</span>
       </button>
     </div>
 
@@ -179,7 +159,7 @@ function getCompactToggleThemeClasses(isActive: boolean): string {
     </div>
     <p
       v-else-if="stops.length > 0"
-      class="mobilibus-map-count tw:absolute tw:right-[18px] tw:top-[18px] tw:bottom-auto tw:left-auto tw:z-[700] tw:m-0 tw:rounded-[10px] tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:px-3 tw:py-2.5 tw:text-[.82rem] tw:font-bold tw:text-bh-primary-hover tw:shadow-[0_10px_24px_var(--bh-shadow-16)] tw:backdrop-blur-[8px] tw:dark:border-[#28514d] tw:dark:bg-[var(--bh-glass-inset)] tw:dark:text-[#c7d7d4]"
+      class="mobilibus-map-count tw:absolute tw:left-3 tw:top-3 tw:z-[700] tw:m-0 tw:rounded-full tw:border tw:border-[#d0d5dd] tw:bg-[var(--bh-glass-white)] tw:px-3 tw:py-1.5 tw:text-[.78rem] tw:font-bold tw:text-bh-primary-hover tw:shadow-[0_10px_24px_var(--bh-shadow-16)] tw:backdrop-blur-[8px] tw:dark:border-[#28514d] tw:dark:bg-[var(--bh-glass-inset)] tw:dark:text-[#c7d7d4]"
       role="status"
       aria-live="polite"
     >

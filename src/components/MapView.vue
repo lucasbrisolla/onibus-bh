@@ -103,38 +103,18 @@ function getLocationButtonThemeClasses(): string {
       aria-label="Mapa de ônibus e paradas"
     ></div>
     <div
-      class="map-toggle-controls tw:absolute tw:left-[18px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[calc(100%-72px)] tw:justify-items-start tw:gap-2 tw:max-[920px]:top-[62px] tw:max-[920px]:right-4 tw:max-[920px]:left-auto tw:max-[920px]:justify-items-end"
+      class="map-toggle-controls tw:absolute tw:right-4 tw:top-[62px] tw:z-[700] tw:grid tw:justify-items-end tw:gap-2"
     >
       <button
         type="button"
-        class="map-compact-toggle map-points-toggle tw:inline-flex tw:touch-manipulation tw:select-none tw:items-center tw:gap-2 tw:rounded-full! tw:px-[11px_9px_7px_11px]! tw:text-[0.76rem] tw:font-extrabold tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:size-[42px] tw:max-[920px]:justify-center tw:max-[920px]:p-0!"
+        class="map-compact-toggle map-points-toggle tw:inline-flex tw:size-[42px] tw:touch-manipulation tw:select-none tw:items-center tw:justify-center tw:rounded-full! tw:p-0! tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98]"
+        title="Mostrar pontos"
         :class="[{ 'is-active': showNearbyStops }, getCompactToggleThemeClasses(showNearbyStops)]"
         :aria-pressed="showNearbyStops"
         @click="emit('toggleNearbyStops', !showNearbyStops)"
       >
-        <MapPin
-          class="tw:hidden tw:size-5 tw:stroke-[2.2] tw:max-[920px]:block"
-          aria-hidden="true"
-        />
-        <span class="tw:max-[920px]:sr-only">Mostrar pontos</span>
-        <span
-          class="compact-switch tw:max-[920px]:hidden tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
-          :class="
-            showNearbyStops
-              ? themeMode === 'dark'
-                ? 'tw:bg-[#2dd4bf]!'
-                : 'tw:bg-[#0d9488]!'
-              : themeMode === 'dark'
-                ? 'tw:bg-[#28514d]!'
-                : 'tw:bg-[#d0d5dd]!'
-          "
-          aria-hidden="true"
-        >
-          <span
-            class="tw:size-[14px] tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]"
-            :class="showNearbyStops ? 'tw:translate-x-3' : ''"
-          ></span>
-        </span>
+        <MapPin class="tw:size-5 tw:stroke-[2.2]" aria-hidden="true" />
+        <span class="tw:sr-only">Mostrar pontos</span>
       </button>
       <button
         type="button"
@@ -155,14 +135,14 @@ function getLocationButtonThemeClasses(): string {
       </button>
     </div>
     <div
-      class="map-location-control tw:absolute tw:right-[26px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[280px] tw:justify-items-end tw:gap-[7px] tw:max-[920px]:top-3 tw:max-[920px]:right-4 tw:max-[920px]:max-w-[44px]"
+      class="map-location-control tw:absolute tw:right-4 tw:top-3 tw:z-[700] tw:grid tw:max-w-[44px] tw:justify-items-end tw:gap-[7px]"
     >
       <p id="map-location-status" class="tw:sr-only" role="status" aria-live="polite">
         {{ locationStatus }}
       </p>
       <button
         type="button"
-        class="primary map-location-button tw:grid tw:touch-manipulation tw:size-12 tw:place-items-center tw:rounded-[14px]! tw:border-bh-primary tw:bg-bh-primary tw:p-0! tw:text-bh-on-primary tw:shadow-[0_12px_32px_var(--bh-accent-28)] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:size-[42px] tw:max-[920px]:rounded-xl!"
+        class="primary map-location-button tw:grid tw:touch-manipulation tw:size-[42px] tw:place-items-center tw:rounded-xl! tw:border-bh-primary tw:bg-bh-primary tw:p-0! tw:text-bh-on-primary tw:shadow-[0_12px_32px_var(--bh-accent-28)] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98]"
         :aria-label="isLocating ? 'Localizando sua posição' : 'Usar minha localização'"
         aria-describedby="map-location-status"
         :title="isLocating ? 'Localizando sua posição' : 'Usar minha localização'"

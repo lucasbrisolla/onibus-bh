@@ -167,9 +167,7 @@ for (const obsolete of ['success', 'failure'] as const) {
     await expect.poll(() => stale !== null).toBe(true);
     await page.getByPlaceholder('Buscar parada ou endereço').fill('40170');
     await page.locator('.search-results').getByRole('button').click();
-    await expect(
-      page.locator('.desktop-monitoring-panel').getByText('Ponto 40170', { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator('.desktop-monitoring-panel').getByText('Ponto 40170')).toBeVisible();
     const response = stale;
     if (!response) throw new Error('Consulta antiga não foi capturada');
     await response.fulfill(

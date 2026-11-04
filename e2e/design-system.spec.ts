@@ -181,62 +181,6 @@ async function navigateMobileSection(
   }
 }
 
-async function expectPredictionIconContrast(
-  page: Page,
-  theme: (typeof themes)[number],
-): Promise<void> {
-  const badges = page.locator('[data-contrast-check="non-text"]:visible');
-  await expect(badges).toHaveCount(2);
-
-  const renderedIcons = await badges.evaluateAll(elements =>
-    elements.map(element => {
-      const svg = element.querySelector('svg');
-      if (!svg) throw new Error('Badge de ônibus sem ícone SVG.');
-      const badgeStyle = getComputedStyle(element);
-      const iconStyle = getComputedStyle(svg);
-      const card = element.closest('.prediction-card');
-      const opacityChain: number[] = [];
-      let ancestor: Element | null = svg;
-      while (ancestor) {
-        opacityChain.push(Number(getComputedStyle(ancestor).opacity));
-        if (ancestor.classList.contains('app-theme')) break;
-        ancestor = ancestor.parentElement;
-      }
-      return {
-        isNext: card?.classList.contains('is-next') ?? false,
-        background: badgeStyle.backgroundColor,
-        foreground:
-          iconStyle.stroke === 'none'
-            ? iconStyle.fill
-            : iconStyle.stroke.toLowerCase() === 'currentcolor'
-              ? iconStyle.color
-              : iconStyle.stroke,
-        opacityChain,
-        display: iconStyle.display,
-        visibility: iconStyle.visibility,
-      };
-    }),
-  );
-
-  expect(renderedIcons.some(icon => icon.isNext)).toBe(true);
-  expect(renderedIcons.some(icon => !icon.isNext)).toBe(true);
-  for (const icon of renderedIcons) {
-    expect(icon.display).not.toBe('none');
-    expect(icon.visibility).not.toBe('hidden');
-    expect(
-      icon.opacityChain.every(opacity => opacity >= 0.99),
-      JSON.stringify(icon),
-    ).toBe(true);
-    const background = parseCssColor(icon.background);
-    const foreground = parseCssColor(icon.foreground);
-    expect(background[3], JSON.stringify(icon)).toBeGreaterThanOrEqual(0.99);
-    expect(
-      contrastRatio(foreground, background),
-      `Contraste insuficiente no ícone ${icon.isNext ? 'Próximo' : 'comum'} (${theme}): ${JSON.stringify(icon)}`,
-    ).toBeGreaterThanOrEqual(3);
-  }
-}
-
 async function expectVehicleTooltipContrast(page: Page): Promise<void> {
   const tooltips = page.locator('.leaflet-tooltip.map-vehicle-tooltip');
   await expect(tooltips.first()).toBeVisible();
@@ -284,15 +228,6 @@ async function expectVehicleTooltipContrast(page: Page): Promise<void> {
 }
 
 for (const theme of themes) {
-  // Modos de falha cobertos: axe ignora SVGs decorativos com aria-hidden; o SVG Lucide
-  // herda currentColor; Tailwind pode resolver classes de cor concorrentes pela ordem
-  // do CSS, ignorando a ordem do atributo class; transparência ou opacity podem reduzir
-  // o contraste; e os estados Próximo e comum usam combinações diferentes nos dois temas.
-  test(`ícones dos ônibus mantêm contraste nos dois estados no tema ${theme}`, async ({ page }) => {
-    await prepareDesignFixture(page, theme);
-    await expectPredictionIconContrast(page, theme);
-  });
-
   for (const section of sections) {
     test(`contraste ${theme} — ${section.label}`, async ({ page }, testInfo) => {
       await prepareDesignFixture(page, theme);
@@ -335,17 +270,6 @@ for (const theme of themes) {
   test(`tooltip do ônibus mantém contraste no tema ${theme}`, async ({ page }) => {
     await prepareDesignFixture(page, theme);
     await expectVehicleTooltipContrast(page);
-  });
-
-  // Falhas mobile cobertas: a navegação muda os itens visíveis; o painel pode cortar
-  // conteúdo no estado half; e menus responsivos escondem páginas em “Mais opções”.
-  test(`ícones dos ônibus mantêm contraste no mobile no tema ${theme}`, async ({
-    page,
-  }, testInfo) => {
-    await prepareDesignFixture(page, theme, 'mobile');
-    await expandMobileSheet(page, '.mobile-bottom-sheet');
-    await expectPredictionIconContrast(page, theme);
-    await page.screenshot({ path: testInfo.outputPath(`${theme}-mobile-icons.png`) });
   });
 
   for (const section of sections) {

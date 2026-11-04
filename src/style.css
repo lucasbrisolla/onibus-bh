@@ -198,3 +198,12 @@
 :root {
   --mobile-nav-height: 64px;
 }
+
+[data-theme='dark'] .leaflet-control-attribution {
+  background: rgb(8 27 26 / 78%);
+  color: #c7d7d4;
+}
+
+[data-theme='dark'] .leaflet-control-attribution a {
+  color: #5eead4;
+}
