@@ -3,7 +3,7 @@ import { useDebounceFn } from '@vueuse/core';
 import {
   BusFront,
   History,
-  LayoutDashboard,
+  BellRing,
   MapPinned,
   MoonStar,
   MoreHorizontal,
@@ -63,7 +63,7 @@ function toggleSidebar() {
 
 const navItems: { id: DashboardSection; label: string; icon: typeof BusFront }[] = [
   { id: 'mapa', label: 'Mapa', icon: MapPinned },
-  { id: 'monitoramento', label: 'Alerta', icon: LayoutDashboard },
+  { id: 'monitoramento', label: 'Alerta', icon: BellRing },
   { id: 'linhas', label: 'Ótimo', icon: BusFront },
   { id: 'favoritos', label: 'Favoritos', icon: Star },
   { id: 'historico', label: 'Histórico', icon: History },
@@ -163,7 +163,7 @@ function closeMoreMenuOutside(event: PointerEvent) {
         role="switch"
         :aria-checked="themeMode === 'dark'"
         aria-label="Modo escuro"
-        class="theme-toggle tw:flex tw:min-h-11 tw:items-center tw:justify-between tw:gap-3 tw:border tw:border-[var(--bh-focus-16)] tw:bg-[var(--bh-focus-08)] tw:px-3.5 tw:py-2.5 tw:text-[#c7d7d4] tw:hover:bg-[var(--bh-focus-16)] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#5eead4]"
+        class="theme-toggle tw:flex tw:min-h-11 tw:items-center tw:justify-between tw:gap-2 tw:whitespace-nowrap tw:border tw:border-[var(--bh-focus-16)] tw:bg-[var(--bh-focus-08)] tw:px-3 tw:py-2.5 tw:text-[#c7d7d4] tw:hover:bg-[var(--bh-focus-16)] tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-[#5eead4]"
         @click="emit('toggleTheme')"
       >
         <span class="tw:inline-flex tw:items-center tw:gap-2.5">
@@ -211,7 +211,7 @@ function closeMoreMenuOutside(event: PointerEvent) {
       @pointerdown="closeMoreMenuOutside"
     >
       <header
-        class="topbar tw:z-[900] tw:grid tw:items-center tw:gap-4 tw:border-b tw:border-[#e4e7ec] tw:bg-[var(--bh-glass-white-88)] tw:px-[22px] tw:py-[18px] tw:backdrop-blur-[16px] tw:max-[920px]:grid-cols-1 tw:max-[920px]:px-3.5 tw:max-[920px]:py-3 tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb]"
+        class="topbar tw:z-[900] tw:grid tw:items-center tw:gap-4 tw:border-b tw:border-[#e4e7ec] tw:bg-[var(--bh-glass-white-88)] tw:px-[22px] tw:py-[18px] tw:backdrop-blur-[16px] tw:max-[920px]:hidden tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb]"
         :class="
           showSearch
             ? 'tw:grid-cols-[auto_minmax(240px,420px)_auto]'
@@ -345,7 +345,7 @@ function closeMoreMenuOutside(event: PointerEvent) {
           v-for="item in mobileNavItems"
           :key="item.id"
           type="button"
-          class="mobile-nav-item tw:flex tw:min-h-[58px] tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:border-0 tw:bg-transparent tw:px-1 tw:py-2 tw:text-center tw:text-[0.76rem] tw:font-semibold tw:text-[#475467] tw:transition-colors tw:focus-visible:outline-2 tw:focus-visible:outline-offset-[-3px] tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:text-[#c7d7d4]"
+          class="mobile-nav-item tw:flex tw:h-[var(--mobile-nav-height)] tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:border-0 tw:bg-transparent tw:px-1 tw:py-2 tw:text-center tw:text-[0.76rem] tw:font-semibold tw:text-[#475467] tw:transition-colors tw:focus-visible:outline-2 tw:focus-visible:outline-offset-[-3px] tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:text-[#c7d7d4]"
           :class="[
             { active: item.id === activeSection },
             themeMode === 'dark'
@@ -359,17 +359,22 @@ function closeMoreMenuOutside(event: PointerEvent) {
           :aria-current="item.id === activeSection ? 'page' : undefined"
           @click="navigateTo(item.id)"
         >
-          <component
-            :is="item.icon"
-            class="tw:shrink-0 tw:size-[18px] tw:stroke-[2.2]"
-            aria-hidden="true"
-          />
+          <span
+            class="tw:grid tw:h-7 tw:w-14 tw:place-items-center tw:rounded-full tw:transition-colors"
+            :class="item.id === activeSection ? 'tw:bg-[#ccfbf1] tw:dark:bg-[#134e4a]' : ''"
+          >
+            <component
+              :is="item.icon"
+              class="tw:shrink-0 tw:size-[20px] tw:stroke-[2.2]"
+              aria-hidden="true"
+            />
+          </span>
           {{ item.label }}
         </button>
         <button
           ref="moreToggleRef"
           type="button"
-          class="mobile-more-toggle tw:flex tw:min-h-[58px] tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:border-0 tw:bg-transparent tw:px-1 tw:py-2 tw:text-center tw:text-[0.76rem] tw:font-semibold tw:text-[#475467] tw:transition-colors tw:focus-visible:outline-2 tw:focus-visible:outline-offset-[-3px] tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:text-[#c7d7d4]"
+          class="mobile-more-toggle tw:flex tw:h-[var(--mobile-nav-height)] tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:border-0 tw:bg-transparent tw:px-1 tw:py-2 tw:text-center tw:text-[0.76rem] tw:font-semibold tw:text-[#475467] tw:transition-colors tw:focus-visible:outline-2 tw:focus-visible:outline-offset-[-3px] tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:text-[#c7d7d4]"
           :class="[
             { active: isMoreMenuOpen || isMoreSectionActive },
             themeMode === 'dark'
@@ -385,7 +390,14 @@ function closeMoreMenuOutside(event: PointerEvent) {
           :aria-current="isMoreSectionActive ? 'page' : undefined"
           @click="toggleMoreMenu"
         >
-          <MoreHorizontal class="tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
+          <span
+            class="tw:grid tw:h-7 tw:w-14 tw:place-items-center tw:rounded-full tw:transition-colors"
+            :class="
+              isMoreMenuOpen || isMoreSectionActive ? 'tw:bg-[#ccfbf1] tw:dark:bg-[#134e4a]' : ''
+            "
+          >
+            <MoreHorizontal class="tw:size-[20px] tw:stroke-[2.2]" aria-hidden="true" />
+          </span>
           Mais
         </button>
       </nav>

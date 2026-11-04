@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { BusFront } from '@lucide/vue';
+import { BellPlus } from '@lucide/vue';
 import type { Prediction, PredictionAlertRequest, PredictionAlertScope } from '../domain/types';
 
 const props = defineProps<{
@@ -72,7 +72,7 @@ function openContextMenu(event: MouseEvent | KeyboardEvent, prediction: Predicti
   const rawX = 'clientX' in event && event.clientX > 0 ? event.clientX : (targetRect?.left ?? 0);
   const rawY = 'clientY' in event && event.clientY > 0 ? event.clientY : (targetRect?.bottom ?? 0);
   const menuWidth = 248;
-  const menuHeight = prediction.variant === 'not-applicable' ? 116 : 156;
+  const menuHeight = prediction.variant === 'not-applicable' ? 80 : 120;
 
   contextMenu.value = {
     prediction,
@@ -161,60 +161,47 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
       v-if="orderedPredictions.length > 0"
       class="prediction-cards tw:m-0 tw:grid tw:list-none tw:gap-2 tw:p-0"
     >
-      <li v-for="(prediction, index) in orderedPredictions" :key="prediction.id">
+      <li
+        v-for="prediction in orderedPredictions"
+        :key="prediction.id"
+        class="tw:grid tw:grid-cols-[minmax(0,1fr)_auto] tw:items-center tw:gap-2"
+      >
         <button
           type="button"
-          class="prediction-card tw:grid tw:w-full tw:grid-cols-[auto_minmax(0,1fr)_auto] tw:items-center tw:gap-2.5 tw:rounded-[10px] tw:border tw:border-bh-border tw:bg-white tw:p-[10px_12px] tw:text-left tw:text-bh-text tw:shadow-[0_8px_24px_var(--bh-shadow-08)] tw:transition-colors tw:duration-[160ms] tw:hover:border-bh-border-accent tw:hover:bg-bh-surface tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb] tw:dark:hover:border-[#2dd4bf] tw:dark:hover:bg-bh-surface-inset tw:max-[920px]:gap-2 tw:max-[920px]:p-[8px_9px]"
+          class="prediction-card tw:grid tw:w-full tw:grid-cols-[minmax(3.25rem,auto)_minmax(0,1fr)_auto] tw:items-center tw:gap-3 tw:rounded-[10px] tw:border tw:border-bh-border tw:bg-white tw:p-[10px_12px] tw:text-left tw:text-bh-text tw:transition-colors tw:duration-[160ms] tw:hover:border-bh-border-accent tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-bh-accent tw:dark:focus-visible:outline-[#5eead4] tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb] tw:dark:hover:border-[#2dd4bf]"
           :class="[
             {
               'is-next': prediction.id === nextPredictionId,
               'is-selected': prediction.id === selectedPredictionId,
             },
-            prediction.id === nextPredictionId
-              ? 'tw:border-[#0d9488] tw:bg-[#f0fdfa] tw:p-[12px_14px] tw:shadow-[0_6px_18px_var(--bh-accent-08)] tw:dark:border-[#2dd4bf] tw:dark:bg-[#134e4a] tw:max-[920px]:p-[10px_11px]'
-              : prediction.id === selectedPredictionId
-                ? 'tw:border-bh-primary tw:bg-bh-surface tw:shadow-[0_0_0_3px_var(--bh-accent-16)] tw:dark:border-[#2dd4bf] tw:dark:bg-bh-surface-inset'
-                : '',
+            prediction.id === selectedPredictionId
+              ? 'tw:border-bh-primary tw:bg-bh-surface tw:shadow-[0_0_0_3px_var(--bh-accent-16)] tw:dark:border-[#2dd4bf] tw:dark:bg-bh-surface-inset'
+              : '',
           ]"
           :aria-pressed="prediction.id === selectedPredictionId"
           :aria-label="
             describePredictionForScreenReader(prediction, prediction.id === nextPredictionId)
           "
-          title="Clique com o botão direito para criar um alerta"
           @click="selectPrediction(prediction)"
           @contextmenu="openContextMenu($event, prediction)"
           @keydown="handlePredictionKeydown($event, prediction)"
         >
-          <div
-            class="bus-token tw:grid tw:size-[26px] tw:place-items-center tw:rounded-lg tw:max-[920px]:size-[30px]"
-            :class="
-              prediction.id === nextPredictionId
-                ? 'tw:bg-bh-primary tw:text-bh-on-primary tw:min-[921px]:size-[30px]'
-                : 'tw:bg-bh-highlight tw:text-bh-primary-hover'
-            "
-            data-contrast-check="non-text"
+          <strong
+            class="prediction-line-code tw:rounded-lg tw:bg-bh-highlight tw:px-2 tw:py-1.5 tw:text-center tw:text-[0.95rem] tw:text-bh-primary-hover tw:[font-variant-numeric:tabular-nums] tw:dark:bg-[#134e4a] tw:dark:text-[#99f6e4]"
             aria-hidden="true"
+            >{{ prediction.lineCode }}</strong
           >
-            <BusFront class="tw:size-[18px] tw:stroke-[2.2]" />
-          </div>
           <div class="prediction-main tw:grid tw:min-w-0 tw:gap-0.5">
-            <div class="prediction-line tw:flex tw:min-w-0 tw:items-center tw:gap-2">
-              <strong
-                class="tw:text-[0.98rem] tw:dark:text-[#f9fafb] tw:max-[920px]:text-[0.95rem]"
-                :class="index === 0 ? 'tw:text-[#0f766e] tw:dark:text-[#99f6e4]' : ''"
-                >{{ prediction.lineCode }}</strong
-              >
-              <span
-                v-if="prediction.variant === 'nao-direto'"
-                class="variant-pill variant-pill--nao-direto tw:rounded-full tw:bg-[#fff7ed] tw:px-[7px] tw:py-[2px] tw:text-[0.68rem] tw:font-black tw:uppercase tw:text-[#c2410c] tw:dark:bg-[#431f13] tw:dark:text-[#fdba74]"
-              >
-                {{ describeVariant(prediction.variant) }}
-              </span>
-            </div>
             <span
-              class="prediction-destination tw:line-clamp-2 tw:text-bh-muted tw:text-[0.8rem] tw:dark:text-[#c7d7d4] tw:max-[920px]:text-[0.78rem]"
+              class="prediction-destination tw:line-clamp-2 tw:text-[0.84rem] tw:text-bh-text tw:dark:text-[#e5e7eb]"
             >
               {{ formatDisplayText(prediction.destination) }}
+            </span>
+            <span
+              v-if="prediction.variant === 'nao-direto'"
+              class="variant-pill variant-pill--nao-direto tw:w-fit tw:rounded-full tw:bg-[#fff7ed] tw:px-[7px] tw:py-[2px] tw:text-[0.68rem] tw:font-black tw:uppercase tw:text-[#c2410c] tw:dark:bg-[#431f13] tw:dark:text-[#fdba74]"
+            >
+              {{ describeVariant(prediction.variant) }}
             </span>
           </div>
           <div class="prediction-time tw:grid tw:justify-items-end tw:gap-0.5 tw:whitespace-nowrap">
@@ -224,17 +211,27 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
               >Próximo</span
             >
             <strong
-              class="tw:text-[#0f766e] tw:text-[1rem] tw:text-right tw:transition-colors tw:duration-200 tw:dark:text-[#5eead4] tw:max-[920px]:text-[0.92rem]"
-              :class="[
-                prediction.id === nextPredictionId ? 'tw:text-[1.12rem] tw:font-black' : '',
+              class="tw:text-right tw:text-[1rem] tw:text-[#0f766e] tw:dark:text-[#5eead4]"
+              :class="
                 Boolean(prediction.departureLabel)
                   ? 'is-departure tw:max-w-[86px] tw:whitespace-normal tw:text-[0.88rem] tw:leading-[1.15]'
-                  : '',
-              ]"
+                  : ''
+              "
             >
               {{ describePredictionTime(prediction) }}
             </strong>
           </div>
+        </button>
+        <button
+          v-if="prediction.id === selectedPredictionId"
+          type="button"
+          class="prediction-alert-button tw:grid tw:size-11 tw:place-items-center tw:rounded-full tw:border tw:border-bh-border-accent tw:bg-bh-highlight tw:p-0 tw:text-bh-primary-hover tw:dark:border-[#28514d] tw:dark:bg-[#134e4a] tw:dark:text-[#99f6e4]"
+          :aria-label="`Criar alerta para a linha ${prediction.lineCode}`"
+          title="Criar alerta"
+          aria-haspopup="menu"
+          @click="openContextMenu($event, prediction)"
+        >
+          <BellPlus class="tw:size-[18px] tw:stroke-[2.2]" aria-hidden="true" />
         </button>
       </li>
     </ul>
@@ -317,19 +314,6 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
           @click="createAlert('variant')"
         >
           Notificar somente {{ describeVariant(contextMenu.prediction.variant) }}
-        </button>
-        <button
-          type="button"
-          class="tw:rounded-[7px] tw:border-0 tw:bg-transparent tw:px-2.5 tw:py-[9px] tw:text-left tw:text-[0.82rem] tw:font-bold tw:text-bh-text tw:hover:bg-bh-surface tw:hover:text-bh-primary-hover"
-          :class="
-            props.themeMode === 'dark'
-              ? 'tw:text-[#e5e7eb] tw:hover:bg-[#0f2423] tw:hover:text-[#5eead4] tw:focus-visible:bg-[#0f2423] tw:focus-visible:text-[#5eead4]'
-              : ''
-          "
-          role="menuitem"
-          @click="selectPrediction(contextMenu.prediction)"
-        >
-          Selecionar este ônibus
         </button>
       </div>
     </Teleport>

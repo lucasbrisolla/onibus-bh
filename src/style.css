@@ -181,3 +181,20 @@
 .leaflet-tooltip.map-vehicle-tooltip::before {
   display: none;
 }
+
+/* Barras de rolagem discretas, no tom dos neutros do tema. */
+.monitoring-panel,
+.mobile-panel-sheet * {
+  scrollbar-width: thin;
+  scrollbar-color: #d0d5dd transparent;
+}
+
+[data-theme='dark'] .monitoring-panel,
+[data-theme='dark'] .mobile-panel-sheet * {
+  scrollbar-color: #28514d transparent;
+}
+
+/* Altura da navegação inferior mobile; a sheet se apoia nela sem folga. */
+:root {
+  --mobile-nav-height: 64px;
+}

@@ -346,7 +346,13 @@ export function createMunicipalMapScene(
         }
 
         const sheet = document.querySelector<HTMLElement>('.mobile-bottom-sheet');
-        return sheet ? Math.ceil(sheet.getBoundingClientRect().height) : 0;
+        if (!sheet) {
+          return 0;
+        }
+
+        // A altura final vem do atributo, pois a sheet pode estar no meio da transição.
+        const targetHeight = Number(sheet.dataset.targetHeight);
+        return Math.ceil(targetHeight > 0 ? targetHeight : sheet.getBoundingClientRect().height);
       }
 
       function renderUserLocation(scene: MapScene) {

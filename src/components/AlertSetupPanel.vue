@@ -81,7 +81,7 @@ function updateMinutes(value: number) {
     class="monitoring-panel alert-setup-panel tw:grid tw:content-start tw:gap-4 tw:overflow-y-auto tw:border-r tw:border-bh-border tw:bg-white tw:p-[18px] tw:dark:border-[#1f4a47] tw:dark:bg-bh-surface-2 tw:dark:text-[#e5e7eb] tw:max-[920px]:gap-3 tw:max-[920px]:border-r-0 tw:max-[920px]:p-[14px_12px_82px]"
   >
     <header
-      class="alert-setup-header tw:grid tw:grid-cols-[minmax(0,1fr)_auto] tw:items-start tw:gap-3"
+      class="alert-setup-header tw:grid tw:grid-cols-[minmax(0,1fr)_auto] tw:items-start tw:gap-3 tw:max-[920px]:grid-cols-1"
     >
       <div>
         <h2
@@ -96,7 +96,7 @@ function updateMinutes(value: number) {
         </p>
       </div>
       <span
-        class="tw:grid tw:size-[42px] tw:place-items-center tw:rounded-[12px] tw:bg-bh-highlight tw:text-bh-primary-hover"
+        class="tw:grid tw:size-[42px] tw:place-items-center tw:rounded-[12px] tw:bg-bh-highlight tw:text-bh-primary-hover tw:max-[920px]:hidden"
         aria-hidden="true"
       >
         <BellRing class="tw:size-[21px]" />

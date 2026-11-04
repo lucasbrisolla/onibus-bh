@@ -58,7 +58,7 @@ export interface PredictionMonitor {
   resume(): void;
   updateSettings(nextSettings: AlertSettings): void;
   selectStop(stop: StopIdentity): void;
-  selectPrediction(predictionId: string): void;
+  selectPrediction(predictionId: string | null): void;
 }
 
 const defaultClock: PredictionMonitorClock = {
@@ -394,8 +394,11 @@ export function createPredictionMonitor(
     void refresh();
   }
 
-  function selectPrediction(predictionId: string): void {
-    if (!state.predictions.some(prediction => prediction.id === predictionId)) {
+  function selectPrediction(predictionId: string | null): void {
+    if (
+      predictionId !== null &&
+      !state.predictions.some(prediction => prediction.id === predictionId)
+    ) {
       return;
     }
 

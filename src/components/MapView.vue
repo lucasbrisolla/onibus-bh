@@ -4,7 +4,7 @@ export type { UserLocation } from './mapScene';
 </script>
 
 <script setup lang="ts">
-import { Crosshair, LocateFixed } from '@lucide/vue';
+import { Crosshair, LocateFixed, MapPin, Moon, Sun } from '@lucide/vue';
 import { ref } from 'vue';
 import 'leaflet/dist/leaflet.css';
 import type { NearbyStop, RoutePoint, Vehicle, VehicleApproachInfo } from '../domain/types';
@@ -95,26 +95,30 @@ function getLocationButtonThemeClasses(): string {
 
 <template>
   <section
-    class="map-panel map-view-panel tw:relative tw:h-full tw:min-h-[calc(100vh-79px)] tw:overflow-hidden tw:bg-[#e8ece6] tw:dark:bg-[#0b1616] tw:max-[920px]:min-h-[calc(100vh-62px)]"
+    class="map-panel map-view-panel tw:relative tw:h-full tw:min-h-[calc(100vh-79px)] tw:overflow-hidden tw:bg-[#e8ece6] tw:dark:bg-[#0b1616] tw:max-[920px]:min-h-dvh"
   >
     <div
       ref="mapElement"
-      class="map-surface tw:h-full tw:min-h-[calc(100vh-79px)] tw:max-[920px]:min-h-[calc(100vh-62px)]"
+      class="map-surface tw:h-full tw:min-h-[calc(100vh-79px)] tw:max-[920px]:min-h-dvh"
       aria-label="Mapa de ônibus e paradas"
     ></div>
     <div
-      class="map-toggle-controls tw:absolute tw:left-[18px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[calc(100%-72px)] tw:justify-items-start tw:gap-2 tw:max-[920px]:top-3 tw:max-[920px]:left-3"
+      class="map-toggle-controls tw:absolute tw:left-[18px] tw:top-[18px] tw:z-[700] tw:grid tw:max-w-[calc(100%-72px)] tw:justify-items-start tw:gap-2 tw:max-[920px]:top-[62px] tw:max-[920px]:right-4 tw:max-[920px]:left-auto tw:max-[920px]:justify-items-end"
     >
       <button
         type="button"
-        class="map-compact-toggle map-points-toggle tw:inline-flex tw:touch-manipulation tw:select-none tw:items-center tw:gap-2 tw:rounded-full! tw:px-[11px_9px_7px_11px]! tw:text-[0.76rem] tw:font-extrabold tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:px-[10px_8px_7px_10px]!"
+        class="map-compact-toggle map-points-toggle tw:inline-flex tw:touch-manipulation tw:select-none tw:items-center tw:gap-2 tw:rounded-full! tw:px-[11px_9px_7px_11px]! tw:text-[0.76rem] tw:font-extrabold tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:size-[42px] tw:max-[920px]:justify-center tw:max-[920px]:p-0!"
         :class="[{ 'is-active': showNearbyStops }, getCompactToggleThemeClasses(showNearbyStops)]"
         :aria-pressed="showNearbyStops"
         @click="emit('toggleNearbyStops', !showNearbyStops)"
       >
-        <span>Mostrar pontos</span>
+        <MapPin
+          class="tw:hidden tw:size-5 tw:stroke-[2.2] tw:max-[920px]:block"
+          aria-hidden="true"
+        />
+        <span class="tw:max-[920px]:sr-only">Mostrar pontos</span>
         <span
-          class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
+          class="compact-switch tw:max-[920px]:hidden tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
           :class="
             showNearbyStops
               ? themeMode === 'dark'
@@ -134,7 +138,7 @@ function getLocationButtonThemeClasses(): string {
       </button>
       <button
         type="button"
-        class="map-compact-toggle map-theme-toggle tw:hidden tw:touch-manipulation tw:select-none tw:items-center tw:gap-2 tw:rounded-full! tw:px-[11px_9px_7px_11px]! tw:text-[0.76rem] tw:font-extrabold tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:inline-flex tw:max-[920px]:px-[10px_8px_7px_10px]!"
+        class="map-compact-toggle map-theme-toggle tw:hidden tw:touch-manipulation tw:select-none tw:items-center tw:gap-2 tw:rounded-full! tw:px-[11px_9px_7px_11px]! tw:text-[0.76rem] tw:font-extrabold tw:shadow-[0_10px_24px_var(--bh-shadow-08)] tw:backdrop-blur-[10px] tw:transition-[filter,transform] tw:duration-[150ms] tw:hover:brightness-105 tw:active:scale-[.98] tw:max-[920px]:inline-flex tw:max-[920px]:size-[42px] tw:max-[920px]:justify-center tw:max-[920px]:p-0!"
         :class="[
           { 'is-active': themeMode === 'dark' },
           getCompactToggleThemeClasses(themeMode === 'dark'),
@@ -142,17 +146,12 @@ function getLocationButtonThemeClasses(): string {
         :aria-pressed="themeMode === 'dark'"
         @click="emit('toggleTheme')"
       >
-        <span>Modo escuro</span>
-        <span
-          class="compact-switch tw:inline-flex tw:h-[18px] tw:w-[30px] tw:items-center tw:rounded-full tw:bg-[#d0d5dd] tw:p-0.5 tw:transition-colors tw:duration-[160ms]"
-          :class="themeMode === 'dark' ? 'tw:bg-[#2dd4bf]!' : 'tw:bg-[#d0d5dd]!'"
+        <component
+          :is="themeMode === 'dark' ? Moon : Sun"
+          class="tw:size-5 tw:stroke-[2.2]"
           aria-hidden="true"
-        >
-          <span
-            class="tw:size-[14px] tw:rounded-full tw:bg-white tw:shadow-[0_1px_3px_var(--bh-shadow-16)] tw:transition-transform tw:duration-[160ms]"
-            :class="themeMode === 'dark' ? 'tw:translate-x-3' : ''"
-          ></span>
-        </span>
+        />
+        <span class="tw:sr-only">Modo escuro</span>
       </button>
     </div>
     <div

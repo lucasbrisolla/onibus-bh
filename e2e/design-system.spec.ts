@@ -134,7 +134,7 @@ function contrastRatio(
 async function expandMobileSheet(page: Page, selector: string): Promise<void> {
   const sheet = page.locator(selector);
   await expect(sheet).toBeVisible();
-  if (await sheet.evaluate(element => element.classList.contains('is-full'))) return;
+  if (await sheet.evaluate(element => element.classList.contains('is-open'))) return;
 
   const box = await sheet.boundingBox();
   if (!box) throw new Error(`Painel mobile sem área renderizada: ${selector}`);
@@ -154,8 +154,7 @@ async function expandMobileSheet(page: Page, selector: string): Promise<void> {
     await page.waitForTimeout(16);
   }
   await browserSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect(sheet).toHaveClass(/is-full/);
-  await expect(sheet).not.toHaveClass(/is-settling/);
+  await expect(sheet).toHaveClass(/is-open/);
 }
 
 async function navigateMobileSection(

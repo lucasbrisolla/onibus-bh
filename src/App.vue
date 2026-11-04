@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core';
 import { History, MapPinned, MoonStar, Sun, Trash2 } from '@lucide/vue';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, onBeforeUnmount, onMounted, ref, toRef, toRefs, watch } from 'vue';
 import AppShell from './components/AppShell.vue';
 import type { DashboardSection } from './components/AppShell.vue';
 import MapView from './components/MapView.vue';
 import type { UserLocation } from './components/MapView.vue';
 import MapStylePreview from './components/MapStylePreview.vue';
-import MobileBottomSheet from './components/MobileBottomSheet.vue';
+import MobilePanelSheet from './components/MobilePanelSheet.vue';
 import MobilibusLinesPanel from './components/MobilibusLinesPanel.vue';
 import MonitoringPanel from './components/MonitoringPanel.vue';
 import type { AlertSettings, NearbyStop, Prediction, PredictionAlertRequest } from './domain/types';
@@ -306,8 +307,24 @@ function selectStop(stop: SelectableStop) {
 }
 
 function selectPrediction(prediction: Prediction) {
-  predictionMonitor.selectPrediction(prediction.id);
+  const isAlreadySelected = prediction.id === selectedPredictionId.value;
+  predictionMonitor.selectPrediction(isAlreadySelected ? null : prediction.id);
 }
+
+const isMobileLayout = useMediaQuery('(max-width: 920px)');
+
+const monitoringPanelBindings = computed(() => ({
+  themeMode: themeMode.value,
+  settings: settings.value,
+  predictions: predictions.value,
+  selectedPredictionId: selectedPredictionId.value,
+  statusMessage: statusMessage.value,
+  isLoading: isLoading.value,
+  permission: permission.value,
+  lastUpdated: lastUpdated.value,
+  selectedStop: selectedStop.value,
+  isSelectedStopFavorite: isSelectedStopFavorite.value,
+}));
 
 async function createAlertFromPrediction({ prediction, scope }: PredictionAlertRequest) {
   const nextPermission =
@@ -326,6 +343,15 @@ async function createAlertFromPrediction({ prediction, scope }: PredictionAlertR
   });
   activeSection.value = 'monitoramento';
 }
+
+const monitoringPanelHandlers = {
+  update: updateSettings,
+  selectPrediction,
+  createAlert: createAlertFromPrediction,
+  toggleSelectedStopFavorite,
+  requestPermission,
+  startMonitoring,
+};
 
 async function useCurrentLocation() {
   if (!currentLocation.isSupported.value) {
@@ -459,25 +485,12 @@ onBeforeUnmount(() => {
           :class="{ 'tw:grid-cols-[minmax(0,1fr)]': !isSidebarOpen }"
         >
           <MonitoringPanel
+            v-if="!isMobileLayout"
             v-show="isSidebarOpen"
-            class="desktop-monitoring-panel tw:max-[920px]:hidden"
+            class="desktop-monitoring-panel"
             display-mode="predictions-only"
-            :theme-mode="themeMode"
-            :settings="settings"
-            :predictions="predictions"
-            :selected-prediction-id="selectedPredictionId"
-            :status-message="statusMessage"
-            :is-loading="isLoading"
-            :permission="permission"
-            :last-updated="lastUpdated"
-            :selected-stop="selectedStop"
-            :is-selected-stop-favorite="isSelectedStopFavorite"
-            @update="updateSettings"
-            @select-prediction="selectPrediction"
-            @create-alert="createAlertFromPrediction"
-            @toggle-selected-stop-favorite="toggleSelectedStopFavorite"
-            @request-permission="requestPermission"
-            @start-monitoring="startMonitoring"
+            v-bind="monitoringPanelBindings"
+            v-on="monitoringPanelHandlers"
           />
 
           <section
@@ -504,25 +517,20 @@ onBeforeUnmount(() => {
             />
           </section>
 
-          <MobileBottomSheet
-            display-mode="predictions-only"
+          <MobilePanelSheet
+            v-if="isMobileLayout"
+            class="mobile-bottom-sheet"
+            panel-name="de monitoramento"
             :theme-mode="themeMode"
-            :settings="settings"
-            :predictions="predictions"
-            :selected-prediction-id="selectedPredictionId"
-            :status-message="statusMessage"
-            :is-loading="isLoading"
-            :permission="permission"
-            :last-updated="lastUpdated"
-            :selected-stop="selectedStop"
-            :is-selected-stop-favorite="isSelectedStopFavorite"
-            @update="updateSettings"
-            @select-prediction="selectPrediction"
-            @create-alert="createAlertFromPrediction"
-            @toggle-selected-stop-favorite="toggleSelectedStopFavorite"
-            @request-permission="requestPermission"
-            @start-monitoring="startMonitoring"
-          />
+            :peek-on="selectedPredictionId"
+          >
+            <MonitoringPanel
+              display-mode="predictions-only"
+              class="tw:max-[920px]:min-h-0"
+              v-bind="monitoringPanelBindings"
+              v-on="monitoringPanelHandlers"
+            />
+          </MobilePanelSheet>
         </section>
 
         <section
@@ -531,24 +539,11 @@ onBeforeUnmount(() => {
           :class="{ 'tw:grid-cols-[minmax(0,1fr)]': !isSidebarOpen }"
         >
           <MonitoringPanel
+            v-if="!isMobileLayout"
             v-show="isSidebarOpen"
-            class="desktop-monitoring-panel tw:max-[920px]:hidden"
-            :theme-mode="themeMode"
-            :settings="settings"
-            :predictions="predictions"
-            :selected-prediction-id="selectedPredictionId"
-            :status-message="statusMessage"
-            :is-loading="isLoading"
-            :permission="permission"
-            :last-updated="lastUpdated"
-            :selected-stop="selectedStop"
-            :is-selected-stop-favorite="isSelectedStopFavorite"
-            @update="updateSettings"
-            @select-prediction="selectPrediction"
-            @create-alert="createAlertFromPrediction"
-            @toggle-selected-stop-favorite="toggleSelectedStopFavorite"
-            @request-permission="requestPermission"
-            @start-monitoring="startMonitoring"
+            class="desktop-monitoring-panel"
+            v-bind="monitoringPanelBindings"
+            v-on="monitoringPanelHandlers"
           />
 
           <section
@@ -575,24 +570,19 @@ onBeforeUnmount(() => {
             />
           </section>
 
-          <MobileBottomSheet
+          <MobilePanelSheet
+            v-if="isMobileLayout"
+            class="mobile-bottom-sheet"
+            panel-name="de monitoramento"
             :theme-mode="themeMode"
-            :settings="settings"
-            :predictions="predictions"
-            :selected-prediction-id="selectedPredictionId"
-            :status-message="statusMessage"
-            :is-loading="isLoading"
-            :permission="permission"
-            :last-updated="lastUpdated"
-            :selected-stop="selectedStop"
-            :is-selected-stop-favorite="isSelectedStopFavorite"
-            @update="updateSettings"
-            @select-prediction="selectPrediction"
-            @create-alert="createAlertFromPrediction"
-            @toggle-selected-stop-favorite="toggleSelectedStopFavorite"
-            @request-permission="requestPermission"
-            @start-monitoring="startMonitoring"
-          />
+            :peek-on="selectedPredictionId"
+          >
+            <MonitoringPanel
+              class="tw:max-[920px]:min-h-0"
+              v-bind="monitoringPanelBindings"
+              v-on="monitoringPanelHandlers"
+            />
+          </MobilePanelSheet>
         </section>
 
         <MobilibusLinesPanel

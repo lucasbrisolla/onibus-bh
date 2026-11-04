@@ -1114,15 +1114,11 @@ describe('App', () => {
 
     const sheet = wrapper.find('.mobilibus-mobile-bottom-sheet');
     expect(sheet.exists()).toBe(true);
-    expect(sheet.classes()).toContain('is-half');
+    expect(sheet.classes()).toContain('is-peek');
 
     await sheet.trigger('touchstart', { touches: [{ clientY: 70 }] });
     await sheet.trigger('touchend', { changedTouches: [{ clientY: 0 }] });
-    expect(sheet.classes()).toContain('is-full');
-
-    await sheet.trigger('touchstart', { touches: [{ clientY: 50 }] });
-    await sheet.trigger('touchend', { changedTouches: [{ clientY: 120 }] });
-    expect(sheet.classes()).toContain('is-half');
+    expect(sheet.classes()).toContain('is-open');
 
     await wrapper.find('.mobilibus-sheet-toggle').trigger('click');
     expect(sheet.classes()).toContain('is-peek');
