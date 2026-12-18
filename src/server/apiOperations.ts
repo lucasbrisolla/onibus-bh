@@ -2,8 +2,13 @@ import type { ApiContractOperations } from './apiContractDispatcher.js';
 import { createJsonpTransport } from './jsonpTransport.js';
 import { createSiuOperations } from './siuOperations.js';
 import { createMobilibusClient, type MobilibusClient } from './mobilibusClient.js';
+import { createCircuitBreaker } from './circuitBreaker.js';
 
-const siuOperations = createSiuOperations(createJsonpTransport());
+const siuTransport = createJsonpTransport();
+const siuBreaker = createCircuitBreaker('SIU Mobile');
+const siuOperations = createSiuOperations({
+  requestJsonp: (path, options) => siuBreaker.run(() => siuTransport.requestJsonp(path, options)),
+});
 
 export function createApiOperations(
   mobilibus: MobilibusClient = createMobilibusClient(),

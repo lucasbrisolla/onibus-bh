@@ -34,6 +34,12 @@ export class GatewayTimeoutError extends AppError {
   }
 }
 
+export class ServiceUnavailableError extends AppError {
+  constructor(message: string, cause?: unknown) {
+    super(message, 503, 'service_unavailable', cause);
+  }
+}
+
 export function toHttpError(error: unknown): AppError {
   if (error instanceof AppError) {
     return error;

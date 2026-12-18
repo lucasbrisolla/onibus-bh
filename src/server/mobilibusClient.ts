@@ -19,6 +19,7 @@ import {
   GatewayTimeoutError,
   NotFoundError,
 } from './errors.js';
+import { createCircuitBreaker } from './circuitBreaker.js';
 
 export const MOBILIBUS_BASE_URL = 'https://ss7u5urlxs.singularcdn.net.br/api/';
 export const MOBILIBUS_CATALOG_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -107,8 +108,13 @@ export function createMobilibusClient(options: MobilibusClientOptions = {}): Mob
   const stopsRequests = new Map<string, Promise<MobilibusStop[]>>();
   const departuresCache = new Map<string, CacheEntry<MobilibusStopDepartures>>();
   const departuresRequests = new Map<string, Promise<MobilibusStopDepartures>>();
+  const breaker = createCircuitBreaker('Mobilibus', { now: () => clock.now() });
 
-  async function requestJson(path: string, resource: string): Promise<unknown> {
+  function requestJson(path: string, resource: string): Promise<unknown> {
+    return breaker.run(() => fetchJson(path, resource));
+  }
+
+  async function fetchJson(path: string, resource: string): Promise<unknown> {
     const controller = new AbortController();
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 

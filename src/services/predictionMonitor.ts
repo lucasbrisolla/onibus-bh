@@ -5,6 +5,9 @@ import { findAlertMatch } from '../domain/alertRules';
 import type { AlertMatch, AlertSettings, Prediction, StopIdentity } from '../domain/types';
 
 export const PREDICTION_POLL_INTERVAL_MS = 10_000;
+export const PREDICTION_MAX_BACKOFF_MS = 60_000;
+/** Depois disso a previsão guardada engana mais do que ajuda. */
+export const PREDICTION_STALE_LIMIT_MS = 3 * 60_000;
 
 const INITIAL_STATUS = 'Configure uma parada e ative o monitoramento.';
 const REQUEST_STATUS = 'Consultando previsões...';
@@ -36,6 +39,8 @@ export interface PredictionMonitorState {
   predictions: Prediction[];
   selectedPredictionId: string | null;
   lastUpdated: string | null;
+  /** Horário da previsão exibida quando a consulta seguinte falhou. */
+  staleSince: string | null;
   statusMessage: string;
   isLoading: boolean;
 }
@@ -47,6 +52,7 @@ export interface PredictionMonitorDependencies {
   clock?: PredictionMonitorClock;
   scheduler?: PredictionMonitorScheduler;
   pollIntervalMs?: number;
+  random?: () => number;
   onContextChange?: (context: PredictionMonitorContext) => void;
 }
 
@@ -160,6 +166,7 @@ export function createPredictionMonitor(
     predictions: [],
     selectedPredictionId: null,
     lastUpdated: null,
+    staleSince: null,
     statusMessage: INITIAL_STATUS,
     isLoading: false,
   });
@@ -169,6 +176,26 @@ export function createPredictionMonitor(
   let activeRequest: Promise<void> | null = null;
   let refreshRequested = false;
   let settingsVersion = 0;
+  let consecutiveFailures = 0;
+  let lastSuccessAt = 0;
+  const random = dependencies.random ?? Math.random;
+
+  // Recuo exponencial com jitter: quem falhou junto não volta a consultar junto.
+  function nextPollDelay(): number {
+    if (consecutiveFailures === 0) return pollIntervalMs;
+    const backoff = Math.min(
+      pollIntervalMs * 2 ** (consecutiveFailures - 1),
+      PREDICTION_MAX_BACKOFF_MS,
+    );
+    return Math.round(backoff * (0.5 + random() * 0.5));
+  }
+
+  function forgetPredictions(): void {
+    state.predictions = [];
+    state.selectedPredictionId = null;
+    state.lastUpdated = null;
+    state.staleSince = null;
+  }
 
   function selectedPrediction(): Prediction | null {
     return state.predictions.find(item => item.id === state.selectedPredictionId) ?? null;
@@ -200,7 +227,7 @@ export function createPredictionMonitor(
     scheduledPoll = scheduler.schedule(() => {
       scheduledPoll = null;
       void refresh();
-    }, pollIntervalMs);
+    }, nextPollDelay());
   }
 
   function isCurrentRequest(snapshot: AlertSettings, version: number): boolean {
@@ -246,6 +273,9 @@ export function createPredictionMonitor(
           return;
         }
 
+        consecutiveFailures = 0;
+        lastSuccessAt = clock.now().getTime();
+        state.staleSince = null;
         const previousSelectedPrediction = selectedPrediction();
         const selectedPredictionMatch =
           findSelectedPrediction(nextPredictions, previousSelectedPrediction) ??
@@ -286,11 +316,20 @@ export function createPredictionMonitor(
           return;
         }
 
-        state.predictions = [];
-        state.selectedPredictionId = null;
-        state.lastUpdated = null;
-        state.statusMessage =
-          error instanceof Error ? error.message : 'Erro ao consultar previsões.';
+        consecutiveFailures += 1;
+        const message = error instanceof Error ? error.message : 'Erro ao consultar previsões.';
+        const canKeepPredictions =
+          state.predictions.length > 0 &&
+          clock.now().getTime() - lastSuccessAt <= PREDICTION_STALE_LIMIT_MS;
+
+        if (canKeepPredictions) {
+          state.staleSince = state.lastUpdated;
+          state.statusMessage = message;
+          return;
+        }
+
+        forgetPredictions();
+        state.statusMessage = message;
         emitContext();
       } finally {
         if (request !== null && activeRequest === request) {
@@ -357,9 +396,8 @@ export function createPredictionMonitor(
     settingsVersion += 1;
 
     if (stopChanged) {
-      state.predictions = [];
-      state.selectedPredictionId = null;
-      state.lastUpdated = null;
+      consecutiveFailures = 0;
+      forgetPredictions();
       state.statusMessage = INITIAL_STATUS;
     } else {
       const alertMatch = findAlertMatch(state.settings, state.predictions);
@@ -385,8 +423,8 @@ export function createPredictionMonitor(
     state.selectedPredictionId = null;
 
     if (!isSameStop) {
-      state.predictions = [];
-      state.lastUpdated = null;
+      consecutiveFailures = 0;
+      forgetPredictions();
     }
 
     state.statusMessage = `Parada ${publicCode || normalizedStopCode} selecionada. Buscando ônibus que passam nela...`;

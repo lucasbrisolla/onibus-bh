@@ -226,3 +226,13 @@ Os cenários verificam identidades, registros inválidos, campos opcionais, clas
 Execute `npm run test:e2e -- e2e/prediction-monitor.spec.ts --workers=1`. As fixtures controlam as respostas de `/api/paradas/:cod/previsoes`, a permissão de notificações e o relógio do navegador. Os cenários verificam isolamento entre instâncias, refresh explícito, agrupamento de refreshes durante uma consulta, polling, encerramento, pausa e retomada de alertas, regra da linha 8350 e descarte de sucesso ou falha de uma parada anterior. O código público aparece na interface; as requisições usam o identificador interno.
 
 O relatório em `playwright-report/index.html` inclui anexos JSON com requisições, resultados e notificações. As capturas da parada atual ficam em `playwright-artifacts/test-results/`.
+
+## Quando a fonte falha
+
+- **Previsão antiga:** `predictionMonitor` mantém a última previsão da mesma parada por até 3 minutos, marcada com o horário em `staleSince`. Depois disso ela é descartada. Previsão antiga não dispara alerta.
+- **Recuo no cliente:** a cada falha seguida o intervalo de consulta dobra, com jitter, até 60 segundos; o primeiro sucesso volta aos 10 segundos.
+- **Circuit breaker:** 5 falhas seguidas do SIU Mobile ou da Mobilibus fazem a API responder `503` sem chamar a fonte por 30 segundos; depois, uma tentativa de teste decide.
+- **Limite de requisições:** as Functions da Vercel aceitam 300 pedidos por minuto por IP e respondem `429` com `Retry-After`.
+- **Tela quebrada:** `ErrorBoundary` contém o erro na seção atual; o menu continua funcionando.
+
+O breaker e o limite vivem na memória de cada instância serverless: seguram rajadas, mas não são uma cota global. Uma cota global exigiria o firewall da Vercel ou um armazenamento compartilhado.

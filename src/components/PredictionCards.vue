@@ -7,6 +7,7 @@ const props = defineProps<{
   predictions: Prediction[];
   selectedPredictionId?: string | null;
   isLoading?: boolean;
+  staleSince?: string | null;
   themeMode?: 'light' | 'dark';
 }>();
 
@@ -157,6 +158,13 @@ function describePredictionForScreenReader(prediction: Prediction, isNext = fals
     class="prediction-section tw:grid tw:gap-2 tw:min-[921px]:sticky tw:min-[921px]:top-0 tw:min-[921px]:z-[2] tw:min-[921px]:mb-0.5 tw:min-[921px]:bg-[linear-gradient(180deg,#ffffff_78%,transparent)] tw:min-[921px]:px-0 tw:min-[921px]:py-2.5 tw:dark:min-[921px]:bg-[linear-gradient(180deg,#132f2d_78%,#132f2d)]"
     :aria-busy="isLoading"
   >
+    <p
+      v-if="staleSince"
+      class="stale-notice tw:m-0 tw:rounded-[8px] tw:bg-[#fff7ed] tw:px-3 tw:py-2 tw:text-[0.8rem] tw:leading-[1.35] tw:text-[#9a3412] tw:dark:bg-[#431f13] tw:dark:text-[#fdba74]"
+      role="status"
+    >
+      Previsão desatualizada, das {{ staleSince }}. Os minutos podem ter mudado.
+    </p>
     <ul
       v-if="orderedPredictions.length > 0"
       class="prediction-cards tw:m-0 tw:grid tw:list-none tw:gap-2 tw:p-0"

@@ -20,6 +20,7 @@ const props = defineProps<{
   isLoading: boolean;
   permission: PermissionState;
   lastUpdated: string | null;
+  staleSince?: string | null;
   selectedStop: NearbyStop | null;
   isSelectedStopFavorite: boolean;
 }>();
@@ -366,6 +367,7 @@ function updateMinutes(value: number) {
         :predictions="predictions"
         :selected-prediction-id="selectedPredictionId"
         :is-loading="isLoading"
+        :stale-since="staleSince"
         @select-prediction="emit('selectPrediction', $event)"
         @create-alert="emit('createAlert', $event)"
       />

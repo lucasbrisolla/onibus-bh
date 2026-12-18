@@ -2,7 +2,11 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AlertSettings, Prediction } from '../domain/types';
-import { createPredictionMonitor, type PredictionMonitorScheduler } from './predictionMonitor';
+import {
+  createPredictionMonitor,
+  PREDICTION_STALE_LIMIT_MS,
+  type PredictionMonitorScheduler,
+} from './predictionMonitor';
 
 const baseSettings: AlertSettings = {
   stopCode: '1234',
@@ -163,27 +167,71 @@ describe('createPredictionMonitor', () => {
     expect(monitor.state.settings.stopCode).toBe('5678');
   });
 
-  it('limpa dados obsoletos após uma falha e mantém o próximo ciclo agendado', async () => {
+  it('mantém a última previsão marcada como antiga e a descarta quando envelhece', async () => {
+    let time = new Date('2026-01-01T12:00:00Z').getTime();
     const fetchPredictions = vi
       .fn<(_: string) => Promise<Prediction[]>>()
       .mockResolvedValueOnce([firstPrediction])
-      .mockRejectedValueOnce(new Error('Falha temporária'));
+      .mockRejectedValue(new Error('Falha temporária'));
     const fakeScheduler = createScheduler();
-    const monitor = createMonitor(fetchPredictions, { scheduler: fakeScheduler.scheduler });
+    const monitor = createPredictionMonitor({
+      initialSettings: { ...baseSettings },
+      fetchPredictions,
+      notifyArrival: vi.fn(() => true),
+      scheduler: fakeScheduler.scheduler,
+      clock: { now: () => new Date(time) },
+    });
 
     monitor.start();
     await flushPromises();
-    expect(monitor.state.predictions).toEqual([firstPrediction]);
-    expect(monitor.state.lastUpdated).not.toBeNull();
+    const updatedAt = monitor.state.lastUpdated;
 
     fakeScheduler.runNext();
     await flushPromises();
-
-    expect(monitor.state.predictions).toEqual([]);
-    expect(monitor.state.selectedPredictionId).toBeNull();
-    expect(monitor.state.lastUpdated).toBeNull();
+    expect(monitor.state.predictions).toEqual([firstPrediction]);
+    expect(monitor.state.staleSince).toBe(updatedAt);
     expect(monitor.state.statusMessage).toBe('Falha temporária');
-    expect(fakeScheduler.pendingCount()).toBe(1);
+
+    time += PREDICTION_STALE_LIMIT_MS + 1;
+    fakeScheduler.runNext();
+    await flushPromises();
+    expect(monitor.state.predictions).toEqual([]);
+    expect(monitor.state.staleSince).toBeNull();
+    expect(monitor.state.lastUpdated).toBeNull();
+  });
+
+  it('espaça as consultas enquanto a fonte falha e volta ao normal no sucesso', async () => {
+    const fetchPredictions = vi
+      .fn<(_: string) => Promise<Prediction[]>>()
+      .mockRejectedValue(new Error('fora'));
+    const delays: number[] = [];
+    let pending: () => void = () => {};
+    const monitor = createPredictionMonitor({
+      initialSettings: { ...baseSettings },
+      fetchPredictions,
+      notifyArrival: vi.fn(() => true),
+      random: () => 1,
+      scheduler: {
+        schedule: (task, delayMs) => {
+          delays.push(delayMs);
+          pending = task;
+          return delays.length;
+        },
+        cancel: () => {},
+      },
+    });
+
+    monitor.start();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await flushPromises();
+      pending();
+    }
+    fetchPredictions.mockResolvedValue([firstPrediction]);
+    await flushPromises();
+    pending();
+    await flushPromises();
+
+    expect(delays).toEqual([10_000, 20_000, 40_000, 60_000, 60_000, 60_000, 10_000]);
   });
 
   it('consulta imediatamente quando uma parada é configurada pelo formulário', async () => {

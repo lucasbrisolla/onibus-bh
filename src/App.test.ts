@@ -311,7 +311,7 @@ describe('App', () => {
     expect(notifyArrival).not.toHaveBeenCalled();
   });
 
-  it('clears stale predictions and shows an error when a refresh fails', async () => {
+  it('keeps the last predictions marked as old when a refresh fails', async () => {
     localStorage.setItem(
       'onibus-bh-alert-settings',
       JSON.stringify({
@@ -363,9 +363,9 @@ describe('App', () => {
     await wrapper.vm.$nextTick();
 
     await findClickableByText(wrapper, 'Alerta').trigger('click');
-    expect(wrapper.text()).not.toContain('Estacao Sao Gabriel');
+    expect(wrapper.text()).toContain('Estacao Sao Gabriel');
     expect(wrapper.text()).toContain('Não foi possível conectar à API');
-    expect(wrapper.text()).toContain('Nenhuma previsão carregada.');
+    expect(wrapper.find('.stale-notice').text()).toContain('Previsão desatualizada');
   });
 
   it('does not render or notify non-finite prediction minutes', async () => {

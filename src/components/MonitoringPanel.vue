@@ -20,6 +20,7 @@ const props = defineProps<{
   isLoading: boolean;
   permission: PermissionState;
   lastUpdated: string | null;
+  staleSince?: string | null;
   selectedStop: NearbyStop | null;
   isSelectedStopFavorite: boolean;
   themeMode?: 'light' | 'dark';
@@ -50,6 +51,7 @@ const selectedStopPresentation = computed(() =>
     :is-loading="isLoading"
     :permission="permission"
     :last-updated="lastUpdated"
+    :stale-since="staleSince"
     :selected-stop="selectedStop"
     :is-selected-stop-favorite="isSelectedStopFavorite"
     @update="emit('update', $event)"
@@ -112,6 +114,7 @@ const selectedStopPresentation = computed(() =>
       :predictions="predictions"
       :selected-prediction-id="selectedPredictionId"
       :is-loading="isLoading"
+      :stale-since="staleSince"
       @select-prediction="emit('selectPrediction', $event)"
       @create-alert="emit('createAlert', $event)"
     />
