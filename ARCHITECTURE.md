@@ -18,7 +18,7 @@ O navegador consome só `/api/*`, nunca as fontes direto. O middleware local (`s
 
 ## Onde cada responsabilidade fica
 
-- `predictionMonitor.ts`: polling, seleção de previsões e alertas. Cada monitor tem seu `QueryClient` (`staleTime: 0`, sem retries).
+- `predictionMonitor.ts`: polling, seleção de previsões e alertas.
 - `mobilibusCatalog.ts`: tiles visíveis, cache por tile, deduplicação, descarte de respostas de áreas anteriores, estados e seleção de ponto. `MobilibusLinesPanel.vue` só recebe estado e emite ações.
 - `favorites.ts` e `preferences.ts`: favoritos das duas redes e preferências do dispositivo.
 - `useMapSession.ts` e `mapLifecycle.ts`: montagem, camada-base, zoom, resize, tema e desmontagem do Leaflet. `municipalMapScene.ts` e `mobilibusMapScene.ts` fazem a renderização de cada rede. `MapView.vue` e `MobilibusMap.vue` não acessam o Leaflet direto.

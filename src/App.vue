@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
       <template #default="{ isSidebarOpen }">
         <ErrorBoundary :key="activeSection">
           <section
-            v-if="activeSection === 'mapa'"
+            v-if="activeSection === 'mapa' || activeSection === 'monitoramento'"
             class="dashboard-grid tw:relative tw:grid tw:min-h-0 tw:grid-cols-[360px_minmax(0,1fr)] tw:max-[920px]:grid-cols-1"
             :class="{ 'tw:grid-cols-[minmax(0,1fr)]': !isSidebarOpen }"
           >
@@ -492,7 +492,7 @@ onBeforeUnmount(() => {
               v-if="!isMobileLayout"
               v-show="isSidebarOpen"
               class="desktop-monitoring-panel"
-              display-mode="predictions-only"
+              :display-mode="activeSection === 'mapa' ? 'predictions-only' : 'full'"
               v-bind="monitoringPanelBindings"
               v-on="monitoringPanelHandlers"
             />
@@ -529,59 +529,7 @@ onBeforeUnmount(() => {
               :peek-on="selectedPredictionId"
             >
               <MonitoringPanel
-                display-mode="predictions-only"
-                class="tw:max-[920px]:min-h-0"
-                v-bind="monitoringPanelBindings"
-                v-on="monitoringPanelHandlers"
-              />
-            </MobilePanelSheet>
-          </section>
-
-          <section
-            v-else-if="activeSection === 'monitoramento'"
-            class="dashboard-grid tw:relative tw:grid tw:min-h-0 tw:grid-cols-[360px_minmax(0,1fr)] tw:max-[920px]:grid-cols-1"
-            :class="{ 'tw:grid-cols-[minmax(0,1fr)]': !isSidebarOpen }"
-          >
-            <MonitoringPanel
-              v-if="!isMobileLayout"
-              v-show="isSidebarOpen"
-              class="desktop-monitoring-panel"
-              v-bind="monitoringPanelBindings"
-              v-on="monitoringPanelHandlers"
-            />
-
-            <section
-              class="map-stage tw:relative tw:min-w-0 tw:min-h-[calc(100vh-79px)] tw:max-[920px]:min-h-[calc(100vh-62px)]"
-            >
-              <MapView
-                :monitored-stop="monitoredStop"
-                :nearby-stops="nearbyStops"
-                :route="route"
-                :vehicles="vehicles"
-                :theme-mode="themeMode"
-                :monochrome-map="monochromeMap"
-                :selected-vehicle-id="selectedPrediction?.vehicleId ?? null"
-                :selected-vehicle-status="selectedVehicleStatus"
-                :user-location="userLocation"
-                :is-locating="isLocating"
-                :location-status="locationStatus"
-                :show-nearby-stops="showNearbyStops"
-                @use-current-location="useCurrentLocation"
-                @move-map-area="updateNearbyStopsFromMap"
-                @select-stop="selectStop"
-                @toggle-nearby-stops="toggleNearbyStops"
-                @toggle-theme="toggleTheme"
-              />
-            </section>
-
-            <MobilePanelSheet
-              v-if="isMobileLayout"
-              class="mobile-bottom-sheet"
-              panel-name="de monitoramento"
-              :theme-mode="themeMode"
-              :peek-on="selectedPredictionId"
-            >
-              <MonitoringPanel
+                :display-mode="activeSection === 'mapa' ? 'predictions-only' : 'full'"
                 class="tw:max-[920px]:min-h-0"
                 v-bind="monitoringPanelBindings"
                 v-on="monitoringPanelHandlers"

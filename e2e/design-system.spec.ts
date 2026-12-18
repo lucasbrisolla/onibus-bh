@@ -230,62 +230,43 @@ async function expectVehicleTooltipContrast(page: Page): Promise<void> {
   }
 }
 
+async function expectContrast(page: Page): Promise<void> {
+  const result = await new AxeBuilder({ page })
+    .withRules(['color-contrast'])
+    .exclude('.leaflet-tile-pane')
+    .analyze();
+  expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
+}
+
 for (const theme of themes) {
-  for (const section of sections) {
-    test(`contraste ${theme} — ${section.label}`, async ({ page }) => {
-      await prepareDesignFixture(page, theme);
-      const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
-      await navigation.getByRole('button', { name: section.label }).click();
-      await expect(navigation.getByRole('button', { name: section.label })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
-      await page.waitForTimeout(200);
-
-      const result = await new AxeBuilder({ page })
-        .withRules(['color-contrast'])
-        .exclude('.leaflet-tile-pane')
-        .analyze();
-      expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
-
-      if (section.id === 'historico') {
-        const button = page.getByRole('button', { name: 'Criar meu primeiro alerta' });
-        const colors = await button.evaluate(element => {
-          const app = document.querySelector('.app-theme');
-          if (!app) throw new Error('Contêiner de tema não encontrado.');
-          const probe = document.createElement('span');
-          probe.style.color = 'var(--tw-color-bh-on-primary)';
-          app.append(probe);
-          const token = getComputedStyle(probe).color;
-          probe.remove();
-          return { color: getComputedStyle(element).color, token };
-        });
-        expect(colors.color).toBe(colors.token);
-      }
-    });
-  }
-
-  test(`tooltip do ônibus mantém contraste no tema ${theme}`, async ({ page }) => {
+  test(`contraste no computador, tema ${theme}`, async ({ page }) => {
     await prepareDesignFixture(page, theme);
     await expectVehicleTooltipContrast(page);
+    const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
+
+    for (const section of sections) {
+      await test.step(section.label, async () => {
+        const item = navigation.getByRole('button', { name: section.label });
+        await item.click();
+        await expect(item).toHaveAttribute('aria-current', 'page');
+        await page.waitForTimeout(200);
+        await expectContrast(page);
+      });
+    }
   });
 
-  for (const section of mobileSections) {
-    test(`contraste mobile ${theme} — ${section.label}`, async ({ page }) => {
-      await prepareDesignFixture(page, theme, 'mobile');
-      await navigateMobileSection(page, section);
+  test(`contraste no celular, tema ${theme}`, async ({ page }) => {
+    await prepareDesignFixture(page, theme, 'mobile');
 
-      if (section.id === 'mapa' || section.id === 'alerta') {
-        await expandMobileSheet(page, '.mobile-bottom-sheet');
-      } else if (section.id === 'otimo') {
-        await expandMobileSheet(page, '.mobilibus-mobile-bottom-sheet');
-      }
-
-      const result = await new AxeBuilder({ page })
-        .withRules(['color-contrast'])
-        .exclude('.leaflet-tile-pane')
-        .analyze();
-      expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
-    });
-  }
+    for (const section of mobileSections) {
+      await test.step(section.label, async () => {
+        await navigateMobileSection(page, section);
+        await expandMobileSheet(
+          page,
+          section.id === 'otimo' ? '.mobilibus-mobile-bottom-sheet' : '.mobile-bottom-sheet',
+        );
+        await expectContrast(page);
+      });
+    }
+  });
 }

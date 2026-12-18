@@ -1,5 +1,4 @@
 import { reactive } from 'vue';
-import { QueryClient } from '@tanstack/vue-query';
 import { fetchStopPredictions } from './apiClient';
 import { findAlertMatch } from '../domain/alertRules';
 import type { AlertMatch, AlertSettings, Prediction, StopIdentity } from '../domain/types';
@@ -148,15 +147,6 @@ function findSelectedPrediction(
 export function createPredictionMonitor(
   dependencies: PredictionMonitorDependencies,
 ): PredictionMonitor {
-  const queries = new QueryClient({
-    defaultOptions: {
-      queries: {
-        gcTime: 5 * 60 * 1000,
-        refetchOnWindowFocus: false,
-        retry: 0,
-      },
-    },
-  });
   const fetchPredictions = dependencies.fetchPredictions ?? fetchStopPredictions;
   const clock = dependencies.clock ?? defaultClock;
   const scheduler = dependencies.scheduler ?? defaultScheduler;
@@ -262,12 +252,7 @@ export function createPredictionMonitor(
     let request: Promise<void> | null = null;
     request = (async () => {
       try {
-        const nextPredictions = await queries.fetchQuery({
-          queryKey: ['stop-predictions', stopCode],
-          queryFn: () => fetchPredictions(stopCode),
-          // Cada refresh consulta a fonte; a query ainda deduplica requisições em andamento.
-          staleTime: 0,
-        });
+        const nextPredictions = await fetchPredictions(stopCode);
 
         if (!isCurrentRequest(settingsSnapshot, requestVersion)) {
           return;
@@ -360,18 +345,15 @@ export function createPredictionMonitor(
     }
 
     isStarted = true;
-    queries.mount();
     void refresh();
   }
 
   function stop(): void {
-    if (isStarted) queries.unmount();
     isStarted = false;
     settingsVersion += 1;
     refreshRequested = false;
     clearScheduledPoll();
     state.isLoading = false;
-    queries.clear();
   }
 
   function resume(): void {

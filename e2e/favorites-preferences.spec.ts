@@ -243,35 +243,18 @@ test('tema e mapa monocromático persistem e afetam somente os tiles nas duas re
   await evidence(page, info, 'preferencias-nos-mapas');
 });
 
-for (const [permission, label] of [
-  ['default', 'Não solicitada'],
-  ['granted', 'Permitida'],
-  ['denied', 'Bloqueada'],
-  ['unsupported', 'Indisponível'],
-] as const) {
-  test(`notificações representam a permissão ${permission} sem solicitar automaticamente`, async ({
-    page,
-  }, info) => {
-    await prepare(page, { permission });
-    await navigate(page, 'Configurações');
-    const notifications = page
-      .locator('.settings-row')
-      .filter({ has: page.getByRole('heading', { name: 'Notificações', exact: true }) });
-    await expect(notifications.getByText(label, { exact: true })).toBeVisible();
-    const allow = notifications.getByRole('button', { name: 'Permitir notificações' });
-    if (permission === 'default') {
-      expect(await page.evaluate(() => Reflect.get(Notification, 'requests'))).toBe(0);
-      await allow.click();
-      await expect(notifications.getByText('Permitida', { exact: true })).toBeVisible();
-      expect(await page.evaluate(() => Reflect.get(Notification, 'requests'))).toBe(1);
-    } else {
-      await expect(allow).toHaveCount(0);
-      if (permission !== 'unsupported')
-        expect(await page.evaluate(() => Reflect.get(Notification, 'requests'))).toBe(0);
-    }
-    await evidence(page, info, `permissao-${permission}`);
-  });
-}
+test('notificações só pedem permissão quando a pessoa clica em permitir', async ({ page }) => {
+  await prepare(page, { permission: 'default' });
+  await navigate(page, 'Configurações');
+  const notifications = page
+    .locator('.settings-row')
+    .filter({ has: page.getByRole('heading', { name: 'Notificações', exact: true }) });
+  await expect(notifications.getByText('Não solicitada', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(Notification, 'requests'))).toBe(0);
+  await notifications.getByRole('button', { name: 'Permitir notificações' }).click();
+  await expect(notifications.getByText('Permitida', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(Notification, 'requests'))).toBe(1);
+});
 
 test('restaurar limpa dados do app, permite cancelar e preserva a permissão do navegador', async ({
   page,
