@@ -67,10 +67,13 @@ describe('PredictionCards', () => {
     expect(wrapper.get('[role="status"]').text()).toContain('Buscando próximos ônibus');
   });
 
-  it('highlights the first prediction as next only when no prediction is selected', () => {
+  it('highlights the soonest arrival as next only when no prediction is selected', () => {
     const wrapper = mount(PredictionCards, {
       props: {
-        predictions,
+        predictions: [
+          { ...predictions[0], minutes: 9 },
+          { ...predictions[1], minutes: 4 },
+        ],
         selectedPredictionId: null,
       },
     });
@@ -78,6 +81,14 @@ describe('PredictionCards', () => {
     const cards = wrapper.findAll('.prediction-card');
     expect(cards[0].classes()).toContain('is-next');
     expect(cards[1].classes()).not.toContain('is-next');
+  });
+
+  it('does not mark a scheduled departure without minutes as next', () => {
+    const wrapper = mount(PredictionCards, {
+      props: { predictions, selectedPredictionId: null },
+    });
+
+    expect(wrapper.find('.is-next').exists()).toBe(false);
   });
 
   it('does not keep the first prediction highlighted when another prediction is selected', () => {

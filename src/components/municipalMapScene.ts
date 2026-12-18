@@ -326,7 +326,8 @@ export function createMunicipalMapScene(
 
         const nearbyStops = scene.stops.filter(stop => stop.role === 'nearby');
         for (const group of groupNearbyStops(nearbyStops)) {
-          if (map.getZoom() >= STOP_CLUSTER_ZOOM_THRESHOLD) {
+          // Parada sozinha aparece como ela mesma em qualquer zoom; só grupos viram contagem.
+          if (group.length === 1) {
             renderStopMarker(group[0]);
           } else {
             renderStopCluster(group);

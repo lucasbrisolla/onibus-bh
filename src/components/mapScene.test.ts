@@ -82,14 +82,15 @@ describe('createMapScene', () => {
       markerTitle: 'Rod Anel Rodoviário Celso Mello Azevedo, 11749',
       popup: {
         body: [
-          'Rod Anel Rodoviário Celso Mello Azevedo, 11749',
+          'Rod Anel Rodoviário Celso Mello Azevedo',
+          'Nº 11749',
           'Clique para ver os ônibus desta parada.',
         ],
       },
       label: {
         permanent: true,
         text: 'Rod Anel Rodoviário Celso Mello Azevedo',
-        secondaryText: '11749',
+        secondaryText: 'Nº 11749',
       },
     });
     expect(monitoredStop.description).toBe(originalDescription);
@@ -143,7 +144,7 @@ describe('createMapScene', () => {
     expect(scene.vehicles[0]?.label?.text).toBe('8350');
   });
 
-  it('representa a rota com base roxa contínua e traço interno discreto', () => {
+  it('representa a rota com base verde contínua e traço interno discreto', () => {
     const route = [
       { latitude: -19.91, longitude: -43.99 },
       { latitude: -19.92, longitude: -43.98 },
@@ -155,19 +156,19 @@ describe('createMapScene', () => {
       layers: [
         {
           kind: 'base',
-          color: '#7c3aed',
+          color: '#0f766e',
           lineCap: 'round',
           lineJoin: 'round',
-          opacity: 0.68,
+          opacity: 0.88,
           weight: 5,
         },
         {
           kind: 'flow',
-          color: '#ddd6fe',
+          color: '#99f6e4',
           dashPattern: '2 12',
           lineCap: 'round',
           lineJoin: 'round',
-          opacity: 0.42,
+          opacity: 0.58,
           weight: 3,
         },
       ],

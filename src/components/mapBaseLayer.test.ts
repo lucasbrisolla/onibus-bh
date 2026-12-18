@@ -19,7 +19,7 @@ describe('map base layer policy', () => {
     const dark = getMapBaseLayerConfig('dark', { cartoApiKey: 'public-demo-key' });
 
     expect(light.provider).toBe('carto');
-    expect(light.url).toContain('/rastertiles/voyager/');
+    expect(light.url).toContain('/rastertiles/positron/');
     expect(light.url).toContain('key=public-demo-key');
     expect(light.attribution).toContain('CARTO');
     expect(dark.provider).toBe('carto');

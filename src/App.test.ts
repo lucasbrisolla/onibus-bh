@@ -86,6 +86,35 @@ function findClickableByText(wrapper: ReturnType<typeof mount>, text: string) {
   return target;
 }
 
+// O painel de alerta fica na seção "Alerta" e só aparece com uma parada resolvida. A parada
+// guardada nas configurações é reconhecida no carregamento quando também é uma favorita.
+async function mountAlertSection(stopCode = storedStopCode()) {
+  const favorite = {
+    code: stopCode,
+    publicCode: stopCode,
+    latitude: -19.9,
+    longitude: -43.9,
+    description: 'RUA DO PONTO, 100',
+    color: null,
+  };
+  if (!localStorage.getItem('onibus-bh-alert-settings')) {
+    localStorage.setItem('onibus-bh-alert-settings', JSON.stringify({ stopCode }));
+  }
+  if (!localStorage.getItem('onibus-bh-favorite-stops')) {
+    localStorage.setItem('onibus-bh-favorite-stops', JSON.stringify([favorite]));
+  }
+  const wrapper = mount(App);
+  await findClickableByText(wrapper, 'Alerta').trigger('click');
+  return wrapper;
+}
+
+function storedStopCode(): string {
+  const stored = JSON.parse(localStorage.getItem('onibus-bh-alert-settings') ?? '{}') as {
+    stopCode?: string;
+  };
+  return stored.stopCode || '1034';
+}
+
 describe('App', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -100,16 +129,16 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders alert controls and initial status', () => {
-    const wrapper = mount(App);
+  it('renders alert controls and initial status', async () => {
+    const wrapper = await mountAlertSection();
 
     expect(wrapper.text()).toContain('Próximos ônibus');
     expect(wrapper.text()).toContain('Mapa');
-    expect(wrapper.text()).toContain('Monitoramento');
+    expect(wrapper.text()).toContain('Alerta');
     expect(wrapper.text()).toContain('Favoritos');
     expect(wrapper.text()).toContain('Histórico');
     expect(wrapper.text()).toContain('Configurações');
-    expect(wrapper.text()).toContain('Nenhuma previsão carregada.');
+    expect(wrapper.text()).toContain('Iniciar monitoramento');
     expect(wrapper.find('.map-surface').exists()).toBe(true);
   });
 
@@ -131,7 +160,7 @@ describe('App', () => {
       vi.fn(async () => response({ predictions: [prediction] })),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await flushPromises();
     await wrapper.vm.$nextTick();
 
@@ -142,7 +171,7 @@ describe('App', () => {
     expect(wrapper.text()).toContain('Estacao Sao Gabriel');
     expect(wrapper.text()).toContain('Direto');
     expect(wrapper.text()).toContain('5 min');
-    expect(wrapper.find('.prediction-count').text()).toBe('1');
+    expect(wrapper.findAll('.prediction-card')).toHaveLength(1);
     expect(wrapper.text()).not.toContain('Veículo 40743');
     expect(notifyArrival).toHaveBeenCalledWith({
       id: prediction.id,
@@ -323,7 +352,7 @@ describe('App', () => {
       }),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await flushPromises();
     await wrapper.vm.$nextTick();
 
@@ -333,7 +362,7 @@ describe('App', () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
 
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
     expect(wrapper.text()).not.toContain('Estacao Sao Gabriel');
     expect(wrapper.text()).toContain('Não foi possível conectar à API');
     expect(wrapper.text()).toContain('Nenhuma previsão carregada.');
@@ -361,7 +390,7 @@ describe('App', () => {
       })),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await flushPromises();
     await wrapper.vm.$nextTick();
 
@@ -392,7 +421,7 @@ describe('App', () => {
       ),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await flushPromises();
     await wrapper.vm.$nextTick();
 
@@ -402,29 +431,29 @@ describe('App', () => {
   });
 
   it('clamps alert minutes input into the supported range', async () => {
-    const wrapper = mount(App);
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
-    const minutesInput = wrapper.find('input[type="number"]');
+    localStorage.setItem(
+      'onibus-bh-alert-settings',
+      JSON.stringify({ stopCode: '1034', minutesBefore: 59 }),
+    );
+    const wrapper = await mountAlertSection();
+    const storedMinutes = () =>
+      (
+        JSON.parse(localStorage.getItem('onibus-bh-alert-settings') ?? '{}') as {
+          minutesBefore?: number;
+        }
+      ).minutesBefore;
+    const increase = wrapper.find('button[aria-label="Aumentar antecedência"]');
+    const decrease = wrapper.find('button[aria-label="Diminuir antecedência"]');
 
-    await minutesInput.setValue('999');
-    await wrapper.vm.$nextTick();
+    await increase.trigger('click');
+    expect(storedMinutes()).toBe(60);
+    expect(increase.attributes('disabled')).toBeDefined();
 
-    expect((minutesInput.element as HTMLInputElement).value).toBe('60');
-
-    let stored = JSON.parse(localStorage.getItem('onibus-bh-alert-settings') ?? '{}') as {
-      minutesBefore?: number;
-    };
-    expect(stored.minutesBefore).toBe(60);
-
-    await minutesInput.setValue('');
-    await wrapper.vm.$nextTick();
-
-    expect((minutesInput.element as HTMLInputElement).value).toBe('1');
-
-    stored = JSON.parse(localStorage.getItem('onibus-bh-alert-settings') ?? '{}') as {
-      minutesBefore?: number;
-    };
-    expect(stored.minutesBefore).toBe(1);
+    for (let step = 0; step < 59; step += 1) {
+      await decrease.trigger('click');
+    }
+    expect(storedMinutes()).toBe(1);
+    expect(decrease.attributes('disabled')).toBeDefined();
   });
 
   it('ignores overlapping poll requests and stale responses', async () => {
@@ -451,14 +480,16 @@ describe('App', () => {
       ),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(fetch).toHaveBeenCalledTimes(1);
 
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
-    await wrapper.find('input[placeholder="Ex: 1234"]').setValue('9999');
-    resolveFetch(response({ predictions: [prediction] }));
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
+    const resolveFirstStop = resolveFetch;
+    await wrapper.find('input[placeholder="Buscar parada ou endereço"]').setValue('40134');
+    await findClickableByText(wrapper, '40134').trigger('click');
+    resolveFirstStop(response({ predictions: [prediction] }));
     await flushPromises();
     await wrapper.vm.$nextTick();
 
@@ -513,7 +544,7 @@ describe('App', () => {
       }),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await vi.advanceTimersByTimeAsync(8_000);
     await flushPromises();
     await wrapper.vm.$nextTick();
@@ -552,8 +583,8 @@ describe('App', () => {
       ),
     );
 
-    const wrapper = mount(App);
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
+    const wrapper = await mountAlertSection();
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
     await wrapper.find('select').setValue('nao-direto');
 
     resolveFetch(response({ predictions: [prediction] }));
@@ -566,7 +597,7 @@ describe('App', () => {
   });
 
   it('switches dashboard sections from the sidebar', async () => {
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
 
     const favoritosButton = findClickableByText(wrapper, 'Favoritos');
     expect(favoritosButton.find('svg').exists()).toBe(true);
@@ -574,44 +605,45 @@ describe('App', () => {
     await findClickableByText(wrapper, 'Favoritos').trigger('click');
     expect(wrapper.text()).toContain('Favoritos salvos');
     expect(wrapper.text()).toContain(
-      'Suas paradas mais usadas ficam aqui, com o endereço em destaque.',
+      'Acesse rapidamente os pontos que você consulta com frequência.',
     );
 
     await findClickableByText(wrapper, 'Histórico').trigger('click');
     expect(wrapper.text()).toContain('Histórico de alertas');
 
     await findClickableByText(wrapper, 'Configurações').trigger('click');
-    expect(wrapper.text()).toContain('Configurações do app');
+    expect(wrapper.text()).toContain(
+      'Tema, mapa, notificações e preferências de alerta deste dispositivo.',
+    );
 
-    await findClickableByText(wrapper, 'Monitoramento').trigger('click');
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
+    expect(wrapper.text()).toContain('Receba um aviso antes do ônibus chegar');
     expect(wrapper.text()).toContain('Próximos ônibus');
-    expect(wrapper.text()).not.toContain('Configuração do monitoramento');
 
     await findClickableByText(wrapper, 'Mapa').trigger('click');
-    expect(wrapper.text()).toContain('Configuração do monitoramento');
-    expect(wrapper.text()).toContain('Próximos ônibus');
+    expect(wrapper.text()).not.toContain('Receba um aviso antes do ônibus chegar');
   });
 
   it('hides and reopens the sidebar from the topbar toggle', async () => {
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
 
     const shell = wrapper.find('.dashboard-shell');
     const sidebar = wrapper.find('.sidebar');
     const hideButton = wrapper.find('button[aria-label="Recolher sidebar"]');
 
-    expect(shell.classes()).not.toContain('is-sidebar-hidden');
+    expect(shell.classes()).not.toContain('tw:grid-cols-[minmax(0,1fr)]');
     expect(sidebar.attributes('style') ?? '').not.toContain('display: none');
     expect(hideButton.exists()).toBe(true);
 
     await hideButton.trigger('click');
 
-    expect(shell.classes()).toContain('is-sidebar-hidden');
+    expect(shell.classes()).toContain('tw:grid-cols-[minmax(0,1fr)]');
     expect(wrapper.find('.sidebar').attributes('style')).toContain('display: none');
     expect(wrapper.find('button[aria-label="Abrir sidebar"]').exists()).toBe(true);
 
     await wrapper.find('button[aria-label="Abrir sidebar"]').trigger('click');
 
-    expect(shell.classes()).not.toContain('is-sidebar-hidden');
+    expect(shell.classes()).not.toContain('tw:grid-cols-[minmax(0,1fr)]');
     expect(wrapper.find('.sidebar').attributes('style') ?? '').not.toContain('display: none');
     expect(wrapper.find('button[aria-label="Recolher sidebar"]').exists()).toBe(true);
   });
@@ -622,34 +654,30 @@ describe('App', () => {
       vi.fn(async () => response({ predictions: [prediction] })),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
 
     await wrapper.find('input[placeholder="Buscar parada ou endereço"]').setValue('40134');
     await wrapper.vm.$nextTick();
 
+    // O resultado da busca mostra a descrição como veio da fonte; o card selecionado a formata.
     expect(wrapper.text()).toContain('40134');
     expect(wrapper.text()).toContain('ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749');
 
     await findClickableByText(wrapper, '40134').trigger('click');
     await wrapper.vm.$nextTick();
 
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
-    expect((wrapper.find('input[placeholder="Ex: 1234"]').element as HTMLInputElement).value).toBe(
-      '13566',
-    );
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
     await flushPromises();
     expect(fetch).toHaveBeenCalledWith(
       '/api/paradas/13566/previsoes',
       expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }),
     );
     expect(wrapper.text()).toContain('Estacao Sao Gabriel');
-    expect(wrapper.text()).toContain('Parada monitorada');
+    expect(wrapper.text()).toContain('Parada selecionada');
 
-    const selectedStopCard = wrapper.find('.selected-stop-card');
+    const selectedStopCard = wrapper.find('.alert-stop-summary');
     expect(selectedStopCard.exists()).toBe(true);
-    expect(selectedStopCard.find('h3').text()).toBe(
-      'ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749',
-    );
+    expect(selectedStopCard.find('h3').text()).toBe('Rod Anel Rodoviário Celso Mello Azevedo');
     expect(selectedStopCard.text()).toContain('40134');
     expect(selectedStopCard.text()).not.toContain('Ponto selecionado');
   });
@@ -660,7 +688,7 @@ describe('App', () => {
       vi.fn(async () => response({ predictions: [prediction] })),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
 
     await wrapper.find('input[placeholder="Buscar parada ou endereço"]').setValue('40134');
     await wrapper.vm.$nextTick();
@@ -668,23 +696,23 @@ describe('App', () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
 
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
     await wrapper.find('button[aria-label="Salvar parada"]').trigger('click');
     await wrapper.vm.$nextTick();
 
     await findClickableByText(wrapper, 'Favoritos').trigger('click');
-    expect(wrapper.text()).toContain('ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749');
+    expect(wrapper.text()).toContain('Rod Anel Rodoviario Celso Mello Azevedo, 11749');
     expect(wrapper.text()).toContain('Abrir parada');
 
     await findClickableByText(wrapper, 'Abrir parada').trigger('click');
     await wrapper.vm.$nextTick();
 
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
-    expect(wrapper.text()).toContain('Configuração do monitoramento');
-    expect(wrapper.find('.selected-stop-card').text()).toContain(
-      'ROD ANEL RODOVIARIO CELSO MELLO AZEVEDO, 11749',
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
+    expect(wrapper.text()).toContain('Parada selecionada');
+    expect(wrapper.find('.alert-stop-summary').text()).toContain(
+      'Rod Anel Rodoviário Celso Mello Azevedo',
     );
-    expect(wrapper.find('.selected-stop-card').text()).not.toContain('Ponto selecionado');
+    expect(wrapper.find('.alert-stop-summary').text()).not.toContain('Ponto selecionado');
     expect(wrapper.text()).toContain('Estacao Sao Gabriel');
   });
 
@@ -697,7 +725,7 @@ describe('App', () => {
           publicCode: '50001',
           latitude: -19.9,
           longitude: -43.9,
-          description: 'RUA TESTE, 123',
+          description: 'Rua Teste',
           color: 4,
         },
       ]),
@@ -736,7 +764,7 @@ describe('App', () => {
       }),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
 
     await findClickableByText(wrapper, 'Favoritos').trigger('click');
     await wrapper.vm.$nextTick();
@@ -744,10 +772,10 @@ describe('App', () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
 
-    await findClickableByText(wrapper, 'Mapa').trigger('click');
-    expect(wrapper.text()).toContain('RUA TESTE, 123');
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
+    expect(wrapper.text()).toContain('Rua Teste');
     expect(wrapper.text()).toContain('Ponto 50001');
-    expect(wrapper.find('.selected-stop-card').text()).not.toContain('Ponto selecionado');
+    expect(wrapper.find('.alert-stop-summary').text()).not.toContain('Ponto selecionado');
   });
 
   it('shows the selected bus trajectory context on the map when a prediction card is clicked', async () => {
@@ -908,7 +936,7 @@ describe('App', () => {
       }),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await flushPromises();
     await wrapper.vm.$nextTick();
 
@@ -1073,8 +1101,10 @@ describe('App', () => {
     expect(wrapper.text()).not.toContain('Atualizar');
     expect(wrapper.find('.mobilibus-selected-stop-card').text()).not.toContain('Ponto selecionado');
     expect(wrapper.text()).toContain('3838');
-    expect(wrapper.text()).toContain('25H74');
-    expect(wrapper.text()).toContain('Em tempo real');
+    // O número do veículo e a situação em tempo real vêm no título e no rótulo de cada horário.
+    expect(wrapper.find('[title*="Ônibus 25H74"]').attributes('aria-label')).toContain(
+      'Em tempo real',
+    );
 
     const departureFilter = wrapper.find('#mobilibus-stop-filter-input');
     await departureFilter.setValue('3838');
@@ -1153,7 +1183,7 @@ describe('App', () => {
     ).toEqual([mobilibusStop]);
 
     await findClickableByText(wrapper, 'Favoritos').trigger('click');
-    expect(wrapper.text()).toContain('Ponto Ótimo favorito');
+    expect(wrapper.text()).toContain(`Ponto ${mobilibusStop.stopId}`);
     expect(wrapper.text()).toContain('Abrir no Ótimo');
 
     await findClickableByText(wrapper, 'Abrir no Ótimo').trigger('click');
@@ -1234,7 +1264,7 @@ describe('App', () => {
       }),
     );
 
-    const wrapper = mount(App);
+    const wrapper = await mountAlertSection();
     await flushPromises();
     expect(wrapper.text()).toContain('Estacao Sao Gabriel');
 
@@ -1242,7 +1272,7 @@ describe('App', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Mobilibus indisponível');
 
-    await findClickableByText(wrapper, 'Monitoramento').trigger('click');
+    await findClickableByText(wrapper, 'Alerta').trigger('click');
     expect(wrapper.text()).toContain('Estacao Sao Gabriel');
     expect(wrapper.text()).toContain('Próximos ônibus');
 

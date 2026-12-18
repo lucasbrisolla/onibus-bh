@@ -115,7 +115,7 @@ describe('MapView', () => {
 
     const monitoredStopLabel = wrapper.element.querySelector('.map-stop-tooltip');
     expect(monitoredStopLabel?.textContent).toContain(
-      'Rod Anel Rodoviário Celso Mello Azevedo, 11749',
+      'Rod Anel Rodoviário Celso Mello AzevedoNº 11749',
     );
     expect(monitoredStopLabel?.textContent).not.toContain('ROD ANEL');
     wrapper.unmount();
@@ -181,7 +181,7 @@ describe('MapView', () => {
       className: 'map-route-base-path',
       lineCap: 'round',
       lineJoin: 'round',
-      opacity: 0.68,
+      opacity: 0.88,
       weight: 5,
     });
 
@@ -190,7 +190,7 @@ describe('MapView', () => {
       dashArray: '2 12',
       lineCap: 'round',
       lineJoin: 'round',
-      opacity: 0.42,
+      opacity: 0.58,
       weight: 3,
     });
   });
@@ -298,7 +298,7 @@ describe('MapView', () => {
 
     await wrapper.vm.$nextTick();
 
-    expect(light.url).toContain('/rastertiles/voyager/');
+    expect(light.url).toContain('/rastertiles/positron/');
     expect(dark.url).toContain('/dark_all/');
     expect(document.body.querySelector('.leaflet-control-attribution')?.textContent).toContain(
       'OpenStreetMap',
@@ -326,7 +326,8 @@ describe('MapView', () => {
     await wrapper.vm.$nextTick();
 
     expect(fitBounds).toHaveBeenCalledWith(expect.anything(), {
-      padding: [72, 72],
+      paddingTopLeft: [72, 72],
+      paddingBottomRight: [72, 72],
       maxZoom: 15,
     });
     wrapper.unmount();
