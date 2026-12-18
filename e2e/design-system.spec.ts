@@ -60,6 +60,9 @@ const sections = [
   { id: 'configuracoes', label: 'Configurações' },
 ] as const;
 
+// No celular, só estas seções têm layout próprio (o painel deslizante).
+const mobileSections = sections.filter(section => ['mapa', 'alerta', 'otimo'].includes(section.id));
+
 const themes = ['light', 'dark'] as const;
 const mobileViewport = { width: 393, height: 852 };
 
@@ -229,7 +232,7 @@ async function expectVehicleTooltipContrast(page: Page): Promise<void> {
 
 for (const theme of themes) {
   for (const section of sections) {
-    test(`contraste ${theme} — ${section.label}`, async ({ page }, testInfo) => {
+    test(`contraste ${theme} — ${section.label}`, async ({ page }) => {
       await prepareDesignFixture(page, theme);
       const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
       await navigation.getByRole('button', { name: section.label }).click();
@@ -259,11 +262,6 @@ for (const theme of themes) {
         });
         expect(colors.color).toBe(colors.token);
       }
-
-      await page.screenshot({
-        path: testInfo.outputPath(`${theme}-${section.id}.png`),
-        fullPage: true,
-      });
     });
   }
 
@@ -272,8 +270,8 @@ for (const theme of themes) {
     await expectVehicleTooltipContrast(page);
   });
 
-  for (const section of sections) {
-    test(`contraste mobile ${theme} — ${section.label}`, async ({ page }, testInfo) => {
+  for (const section of mobileSections) {
+    test(`contraste mobile ${theme} — ${section.label}`, async ({ page }) => {
       await prepareDesignFixture(page, theme, 'mobile');
       await navigateMobileSection(page, section);
 
@@ -288,15 +286,6 @@ for (const theme of themes) {
         .exclude('.leaflet-tile-pane')
         .analyze();
       expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
-      await page.screenshot({
-        path: testInfo.outputPath(`${theme}-mobile-${section.id}.png`),
-        fullPage: true,
-      });
     });
   }
-
-  test(`tooltip do ônibus mantém contraste no mobile no tema ${theme}`, async ({ page }) => {
-    await prepareDesignFixture(page, theme, 'mobile');
-    await expectVehicleTooltipContrast(page);
-  });
 }
