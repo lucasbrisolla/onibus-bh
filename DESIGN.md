@@ -38,7 +38,6 @@ O produto deve parecer um painel de mobilidade urbana, com mapa dominante, naveg
 
 - elemento dominante;
 - mostra parada, rota, localização e ônibus selecionado;
-- ao selecionar um card, o mapa deve priorizar apenas aquele ônibus;
 - o box principal do mapa deve usar número da linha, não `vehicleId`.
 - em mobile, controles compactos no mapa podem alternar pontos e modo escuro.
 - a rota do ônibus usa a linha principal `#0F766E` e um traço interno animado `#99F6E4`, claro e suave;
@@ -143,8 +142,7 @@ Os tokens `bh-disabled-bg` e `bh-disabled-text` usam fundo `#E4E7EC` e texto `#4
 - `src/App.vue` aplica a paleta escura aos tokens `--tw-color-bh-*` no contêiner `.app-theme` com utilitários Tailwind. Ao mudar a escala escura, atualize esse mapeamento junto com os tokens e este documento.
 - `bh-on-primary` define a cor de texto e ícone sobre fundos primários nos dois temas. Componentes usam `tw:text-bh-on-primary` sem escolher outra cor em `dark:`.
 - Antes de criar um novo hexadecimal, verificar se um token existente representa o mesmo papel.
-- `npm run lint` valida tipos, executa Oxlint, ESLint e `scripts/check-design-system.mjs`, e verifica a formatação com oxfmt. `npm run format` formata os arquivos de código em `src/`, `api/`, `e2e/`, `scripts/` e as configurações compatíveis na raiz. O verificador visual reprova cores de produção sem token ou registro neste documento, utilitários Tailwind com `!` fora das integrações Leaflet justificadas no script e fundos translúcidos no modo escuro do bottom sheet. `MapStylePreview.vue` é a única exceção de cor, pois desenha uma ilustração estática dos tiles.
-- `npm run test:e2e` percorre Mapa, Alerta, Ótimo, Favoritos, Histórico e Configurações nos temas claro e escuro, em viewport desktop e mobile (`393 × 852`). Na primeira execução, instale o navegador com `npx playwright install chromium`. O axe verifica contraste sobre conteúdo HTML; verificações próprias exigem ao menos 3:1 para ícones marcados com `data-contrast-check="non-text"` e calculam o contraste do tooltip sobre os tiles. Os testes mobile expandem os painéis e percorrem a navegação inferior. Tiles e respostas de API são simulados, e o relatório HTML e as capturas ficam em `playwright-report/` e `playwright-artifacts/test-results/`.
+- `scripts/check-design-system.mjs` (parte do `npm run lint`) reprova cor sem token ou registro neste documento. `MapStylePreview.vue` é a única exceção.
 - Teal identifica ação e ônibus; azul, localização; verde, atividade ao vivo; âmbar, parada selecionada ou favorita; laranja-queimado, atenção; vermelho, erro.
 - Não usar a cor da API na rota do mapa nem o `textColor` sugerido pela API na etiqueta da linha.
 - Ao alterar uma cor, atualizar este inventário e os dois temas.
@@ -168,10 +166,6 @@ Os tokens `bh-disabled-bg` e `bh-disabled-text` usam fundo `#E4E7EC` e texto `#4
 - em `Ponto selecionado`, o endereço é o elemento de maior destaque;
 - código do ponto fica em menor destaque;
 - o badge do ônibus selecionado deve mostrar linha e minutos, como `8350 - 2 min`;
-- o mapa não deve recentrar automaticamente a cada polling;
-- com chave pública configurada, dark mode usa CartoDB Dark Matter no Leaflet;
-- com chave pública configurada, light mode usa CartoDB Positron no Leaflet;
-- sem chave CARTO, os mapas usam OpenStreetMap com atribuição visível e fallback visual escuro;
 - marcadores de parada invertem contraste no dark mode;
 - cards de previsão são ordenados pelo número da linha em ordem numérica; linhas iguais usam o menor tempo previsto como desempate;
 - o card com menor tempo previsto válido recebe o rótulo e o destaque `Próximo`, independentemente da posição na lista;

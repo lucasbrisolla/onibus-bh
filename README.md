@@ -46,16 +46,7 @@ Os mapas usam OpenStreetMap por padrão. Para usar os estilos CARTO, copie `.env
 
 O Vite inclui no bundle do navegador os valores `VITE_*` usados pelo frontend. Use esse prefixo apenas para dados públicos; mantenha credenciais privadas nas funções server-side da Vercel.
 
-### Comandos úteis
-
-```sh
-npm run lint
-npm run format
-npm run test
-npm run build
-```
-
-O comando `npm run lint` verifica tipos, executa Oxlint e as regras complementares do ESLint, valida o sistema de design e confere a formatação. Para executar apenas o Oxlint, use `npm run lint:oxlint`. O ESLint mantém as verificações dos templates Vue; a integração desativa nele as regras já executadas pelo Oxlint.
+Antes de enviar mudanças, rode `npm run check` (lint, testes unitários e build) e `npm run test:e2e`.
 
 ## Deploy
 

@@ -15,8 +15,6 @@ npm run check       # lint, testes unitários e build; também roda no pre-push
 npm run test:e2e
 ```
 
-Se mexer na renderização do mapa, rode também `npm run test:e2e:performance`.
-
 ## Agent skills
 
 - Specs e tickets são Markdown em `.scratch/`: `docs/agents/issue-tracker.md`.

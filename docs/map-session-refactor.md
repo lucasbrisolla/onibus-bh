@@ -28,11 +28,9 @@ Execute na raiz do projeto com Node.js 24 e Chromium instalado no Playwright:
 ```sh
 npm run lint
 npm run build
-npm run test:e2e:performance
 npm run test:e2e
 ```
 
-O benchmark existente compara renderização integral, incremental e a estratégia de produção. O JSON `medicao-atualizacao-cena.json` fica nos resultados de performance do Playwright. Para comparar revisões, preserve esse JSON antes de repetir o benchmark.
 
 Os cenários de sessões percorrem três ciclos entre as redes em desktop e mobile. Eles verificam uma instância Leaflet por mapa, controles, atribuição, aparência e liberação de ResizeObserver e listeners de resize. Cada execução gera uma captura e anexa ao relatório o JSON com contagens de recursos e requisições. O relatório completo fica em `playwright-report/index.html`.
 
