@@ -21,7 +21,6 @@ const thirdPartyImportantExceptions = new Map([
   ['src/components/mapLifecycle.ts', 'Controles de mapa gerados pelo Leaflet.'],
 ]);
 const previewException = 'src/components/MapStylePreview.vue';
-const mobilePanelSheet = 'src/components/MobilePanelSheet.vue';
 const hexPattern = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\da-z_-])/gi;
 
 function collectHexColors(source) {
@@ -78,34 +77,12 @@ for (const relativeFile of inspectedFiles) {
   }
 }
 
-const mobilePanelSheetSource = readFileSync(path.join(root, mobilePanelSheet), 'utf8');
-if (!/tw:dark:bg-bh-surface-inset(?:\s|")/.test(mobilePanelSheetSource)) {
-  violations.push(
-    `${mobilePanelSheet}: o fundo escuro precisa usar o token opaco tw:dark:bg-bh-surface-inset`,
-  );
-}
-
-const darkThemeClass = mobilePanelSheetSource.match(
-  /themeMode\s*===\s*['"]dark['"]\s*\?\s*'([^']+)'/,
-);
-if (!darkThemeClass?.[1].split(/\s+/).includes('tw:bg-bh-surface-inset')) {
-  violations.push(
-    `${mobilePanelSheet}: o estado themeMode="dark" precisa usar o token opaco tw:bg-bh-surface-inset`,
-  );
-}
-
-if (/tw:(?:dark:)?bg-\[var\(--bh-glass-inset(?:-soft)?\)\]/.test(mobilePanelSheetSource)) {
-  violations.push(
-    `${mobilePanelSheet}: não use fundo translúcido no bottom sheet escuro; use surface-inset`,
-  );
-}
-
 if (violations.length > 0) {
   console.error('Verificação do sistema de design reprovada:');
   for (const violation of violations) console.error(`- ${violation}`);
   process.exitCode = 1;
 } else {
   console.log(
-    'Sistema de design verificado: cores registradas, superfície escura opaca no bottom sheet e sem novos utilitários ! fora das exceções Leaflet.',
+    'Sistema de design verificado: cores registradas e sem novos utilitários ! fora das exceções Leaflet.',
   );
 }

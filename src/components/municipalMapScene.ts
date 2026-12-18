@@ -4,7 +4,6 @@ import type { MapSceneDefinition } from '../composables/useMapSession';
 import type { MapTheme } from './mapBaseLayer';
 import { createMapBehavior } from './mapBehavior';
 import { createMapInteractionOptions } from './mapInteractionOptions';
-import { mapSceneRenderingPolicy, type MapSceneRenderingStrategy } from './mapSceneRenderingPolicy';
 import {
   getMapMarkerUtilityClasses,
   mapMarkerContentUtilities,
@@ -22,7 +21,6 @@ import {
   type MapBounds,
   type MapScene,
   type MapSceneInput,
-  type MapSceneLayerChanges,
   type MapScenePopup,
   type MapSceneStop,
   type UserLocation as MapUserLocation,
@@ -56,25 +54,6 @@ export const routeFlowPathOptions = {
 
 const STOP_CLUSTER_ZOOM_THRESHOLD = 16;
 const STOP_CLUSTER_RADIUS_PX = 44;
-
-interface MapRenderMeasurement {
-  durationMs: number;
-  strategy: MapSceneRenderingStrategy;
-  changedLayers: MapSceneLayerChanges;
-  renderedLayers: MapSceneLayerChanges;
-  featureCounts: {
-    stops: number;
-    routePaths: number;
-    vehicles: number;
-    userLocation: number;
-  };
-}
-
-interface MapRenderBenchmark {
-  forceFullRender: boolean;
-  forceIncremental: boolean;
-  measurements: MapRenderMeasurement[];
-}
 
 interface MunicipalMapEvents {
   selectStop(stop: NearbyStop): void;
@@ -553,48 +532,26 @@ export function createMunicipalMapScene(
           return;
         }
 
-        const renderStartedAt = performance.now();
         const result = mapBehavior.dispatch({
           type: 'scene-updated',
           input,
         });
-        const previousScene = activeMapScene;
-        const changedLayers = getChangedMapSceneLayers(previousScene, result.scene);
-        const benchmark = (window as Window & { __onibusBhMapRenderBenchmark?: MapRenderBenchmark })
-          .__onibusBhMapRenderBenchmark;
-        const useIncrementalRendering =
-          benchmark?.forceIncremental ||
-          (!benchmark?.forceFullRender && mapSceneRenderingPolicy.strategy === 'incremental');
-        const renderedLayers = useIncrementalRendering
-          ? changedLayers
-          : { stops: true, userLocation: true, route: true, vehicles: true };
+        // Só redesenha a camada que mudou: paradas e rota não piscam quando o ônibus anda.
+        const changed = getChangedMapSceneLayers(activeMapScene, result.scene);
         activeMapScene = result.scene;
-        if (renderedLayers.stops) {
+        if (changed.stops) {
           renderStops(result.scene);
         }
-        if (renderedLayers.userLocation) {
+        if (changed.userLocation) {
           renderUserLocation(result.scene);
         }
-        if (renderedLayers.route) {
+        if (changed.route) {
           renderRoute(result.scene);
         }
-        if (renderedLayers.vehicles) {
+        if (changed.vehicles) {
           renderVehicles(result.scene);
         }
         executeViewportCommand(result.viewport);
-
-        benchmark?.measurements.push({
-          durationMs: performance.now() - renderStartedAt,
-          strategy: useIncrementalRendering ? 'incremental' : 'full-render',
-          changedLayers,
-          renderedLayers,
-          featureCounts: {
-            stops: result.scene.stops.length,
-            routePaths: result.scene.route?.layers.length ?? 0,
-            vehicles: result.scene.vehicles.length,
-            userLocation: result.scene.userLocation ? 1 : 0,
-          },
-        });
       }
 
       function handleMapZoomEnd() {

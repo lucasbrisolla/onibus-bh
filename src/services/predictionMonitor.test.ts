@@ -140,6 +140,46 @@ describe('createPredictionMonitor', () => {
     expect(fetchPredictions).toHaveBeenCalledTimes(1);
   });
 
+  it('reúne refreshes durante uma consulta e não agenda nada depois de encerrado', async () => {
+    const request = deferred<Prediction[]>();
+    const fetchFirst = vi.fn(() => request.promise);
+    const fetchSecond = vi.fn(async () => [firstPrediction]);
+    const fakeScheduler = createScheduler();
+    const first = createMonitor(fetchFirst, { scheduler: fakeScheduler.scheduler });
+    const second = createMonitor(fetchSecond);
+
+    first.start();
+    second.start();
+    void first.refresh();
+    void first.refresh();
+    request.resolve([]);
+    await flushPromises();
+
+    expect(fetchFirst).toHaveBeenCalledTimes(2);
+    expect(fetchSecond).toHaveBeenCalledTimes(1);
+    expect(second.state.predictions).toEqual([firstPrediction]);
+
+    first.stop();
+    expect(fakeScheduler.pendingCount()).toBe(0);
+  });
+
+  it('ignora a falha atrasada de uma parada que já foi trocada', async () => {
+    const oldRequest = deferred<Prediction[]>();
+    const fetchPredictions = vi
+      .fn<(_: string) => Promise<Prediction[]>>()
+      .mockReturnValueOnce(oldRequest.promise)
+      .mockResolvedValueOnce([firstPrediction]);
+    const monitor = createMonitor(fetchPredictions);
+
+    monitor.start();
+    monitor.selectStop({ code: '5678', publicCode: '40199' });
+    oldRequest.reject(new Error('Falha antiga'));
+    await flushPromises();
+
+    expect(monitor.state.predictions).toEqual([firstPrediction]);
+    expect(monitor.state.statusMessage).not.toBe('Falha antiga');
+  });
+
   it('faz a seleção de uma nova parada imediatamente após uma consulta em andamento', async () => {
     const firstRequest = deferred<Prediction[]>();
     const secondRequest = deferred<Prediction[]>();

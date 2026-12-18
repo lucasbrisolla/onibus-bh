@@ -158,6 +158,22 @@ describe('MapView', () => {
     wrapper.unmount();
   });
 
+  it('redraws only the vehicle layer when a vehicle moves', async () => {
+    const wrapper = mount(MapView, {
+      props: { monitoredStop: stop, nearbyStops: [stop], vehicles, selectedVehicleId: '40743' },
+      attachTo: document.body,
+    });
+    await wrapper.vm.$nextTick();
+    const stopBefore = wrapper.element.querySelector('[title^="Rod Anel"]');
+    const vehicleBefore = wrapper.element.querySelector('[title="8350 - 40743"]');
+
+    await wrapper.setProps({ vehicles: [{ ...vehicles[0], latitude: -19.9149 }, vehicles[1]] });
+
+    expect(wrapper.element.querySelector('[title^="Rod Anel"]')).toBe(stopBefore);
+    expect(wrapper.element.querySelector('[title="8350 - 40743"]')).not.toBe(vehicleBefore);
+    wrapper.unmount();
+  });
+
   it('renders the selected vehicle label supplied by the declarative scene', async () => {
     const wrapper = mount(MapView, {
       props: {
