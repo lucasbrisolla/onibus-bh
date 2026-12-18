@@ -1,5 +1,4 @@
 import js from '@eslint/js';
-import prettier from 'eslint-config-prettier';
 import oxlint from 'eslint-plugin-oxlint';
 import vue from 'eslint-plugin-vue';
 import globals from 'globals';
@@ -61,6 +60,16 @@ export default [
       },
     },
   },
-  prettier,
+  {
+    // O layout é do oxfmt.
+    rules: {
+      'vue/html-closing-bracket-newline': 'off',
+      'vue/html-indent': 'off',
+      'vue/html-self-closing': 'off',
+      'vue/max-attributes-per-line': 'off',
+      'vue/multiline-html-element-content-newline': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+    },
+  },
   ...(await oxlint.buildFromConfigFile('./.oxlintrc.json')),
 ];

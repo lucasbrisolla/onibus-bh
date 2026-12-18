@@ -21,8 +21,8 @@
     "lint:oxlint": "oxlint . --deny-warnings",
     "lint:eslint": "eslint .",
     "lint:design": "node scripts/check-design-system.mjs",
-    "format": "prettier --write \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .oxlintrc.json .prettierrc.json",
-    "format:check": "prettier --check \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .oxlintrc.json .prettierrc.json"
+    "format": "oxfmt \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .oxlintrc.json .oxfmtrc.json",
+    "format:check": "oxfmt --check \"src/**/*.{ts,vue,css}\" \"api/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.{js,mjs,ts,json,html}\" .oxlintrc.json .oxfmtrc.json"
   },
   "dependencies": {
     "@lucide/vue": "^1.47.0",
@@ -42,13 +42,12 @@
     "@vitejs/plugin-vue": "^6.0.9",
     "@vue/test-utils": "^2.5.1",
     "eslint": "^10.13.0",
-    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-oxlint": "^1.90.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
     "jsdom": "^30.1.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.90.0",
-    "prettier": "^3.9.10",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.2",

@@ -17,7 +17,12 @@ import { computed, ref, toRefs } from 'vue';
 import type { NearbyStop } from '../domain/types';
 
 export type DashboardSection =
-  'monitoramento' | 'mapa' | 'linhas' | 'favoritos' | 'historico' | 'configuracoes';
+  | 'monitoramento'
+  | 'mapa'
+  | 'linhas'
+  | 'favoritos'
+  | 'historico'
+  | 'configuracoes';
 
 const props = defineProps<{
   lastUpdated: string | null;

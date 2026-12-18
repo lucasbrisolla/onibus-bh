@@ -57,7 +57,11 @@ export interface Vehicle {
 }
 
 export type VehicleApproachState =
-  'approaching' | 'passed' | 'vehicle-not-found' | 'no-live-vehicle' | 'route-unavailable';
+  | 'approaching'
+  | 'passed'
+  | 'vehicle-not-found'
+  | 'no-live-vehicle'
+  | 'route-unavailable';
 
 export interface VehicleApproachInfo {
   state: VehicleApproachState;
