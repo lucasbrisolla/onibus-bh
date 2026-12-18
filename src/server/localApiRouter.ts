@@ -4,7 +4,7 @@ import {
   type ApiContractResponse,
 } from './apiContractDispatcher.js';
 
-export type LocalApiHandlers = ApiContractOperations;
+type LocalApiHandlers = ApiContractOperations;
 
 export interface LocalApiRequest {
   method: string | undefined;

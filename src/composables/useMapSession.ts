@@ -12,7 +12,7 @@ interface MapSessionAppearance {
   monochromeMap: boolean;
 }
 
-export interface MapSceneAdapter<Input> {
+interface MapSceneAdapter<Input> {
   update(input: Input): void;
   setTheme?(themeMode: MapTheme): void;
   events?: Record<string, L.LeafletEventHandlerFn>;

@@ -56,7 +56,7 @@ export interface Vehicle {
   bearing: number | null;
 }
 
-export type VehicleApproachState =
+type VehicleApproachState =
   | 'approaching'
   | 'passed'
   | 'vehicle-not-found'

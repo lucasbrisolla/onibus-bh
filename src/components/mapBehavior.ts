@@ -5,7 +5,7 @@ import {
   type MapViewportPolicy,
 } from './mapViewportPolicy';
 
-export type MapBehaviorEvent =
+type MapBehaviorEvent =
   | {
       type: 'scene-updated';
       input: MapSceneInput;
@@ -18,7 +18,7 @@ export type MapBehaviorEvent =
       center: MapCoordinate;
     };
 
-export interface MapBehaviorResult {
+interface MapBehaviorResult {
   scene: MapScene;
   viewport: MapViewportCommand;
 }

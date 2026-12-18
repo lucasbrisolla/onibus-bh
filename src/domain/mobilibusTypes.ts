@@ -69,7 +69,5 @@ export interface MobilibusStopDepartures {
   departures: MobilibusDeparture[];
 }
 
-export type MobilibusSearchStatus = 'initial' | 'loading' | 'results' | 'empty' | 'error';
-export type MobilibusTimetableStatus = 'initial' | 'loading' | 'content' | 'empty' | 'error';
 export type MobilibusStopsStatus = 'initial' | 'loading' | 'content' | 'empty' | 'error';
 export type MobilibusDeparturesStatus = 'initial' | 'loading' | 'content' | 'empty' | 'error';

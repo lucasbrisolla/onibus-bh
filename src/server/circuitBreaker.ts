@@ -1,7 +1,7 @@
 import { BadGatewayError, GatewayTimeoutError, ServiceUnavailableError } from './errors.js';
 
-export const BREAKER_FAILURE_THRESHOLD = 5;
-export const BREAKER_OPEN_MS = 30_000;
+const BREAKER_FAILURE_THRESHOLD = 5;
+const BREAKER_OPEN_MS = 30_000;
 
 export interface CircuitBreaker {
   run<T>(operation: () => Promise<T>): Promise<T>;

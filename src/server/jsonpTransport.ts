@@ -4,7 +4,7 @@ import { parseJsonp } from './jsonp.js';
 export const SIU_BASE_URL =
   'http://bhz.siumobile.com.br:6060/siumobiletacomapp/siumobile-ws-v01/rest/ws';
 
-export const DEFAULT_JSONP_TIMEOUT_MS = 8000;
+const DEFAULT_JSONP_TIMEOUT_MS = 8000;
 
 export interface JsonpRequestOptions {
   timeoutMs?: number;

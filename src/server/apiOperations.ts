@@ -10,7 +10,7 @@ const siuOperations = createSiuOperations({
   requestJsonp: (path, options) => siuBreaker.run(() => siuTransport.requestJsonp(path, options)),
 });
 
-export function createApiOperations(
+function createApiOperations(
   mobilibus: MobilibusClient = createMobilibusClient(),
 ): ApiContractOperations {
   return {

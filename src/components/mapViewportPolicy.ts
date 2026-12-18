@@ -6,7 +6,7 @@ export interface MapViewportSceneSnapshot {
   userLocation: MapCoordinate | null;
 }
 
-export interface MapViewportFitCommand {
+interface MapViewportFitCommand {
   type: 'fit-bounds';
   bounds: MapBounds;
   padding: readonly [number, number];
@@ -14,13 +14,13 @@ export interface MapViewportFitCommand {
   minimumSpan: number;
 }
 
-export interface MapViewportDefaultCommand {
+interface MapViewportDefaultCommand {
   type: 'set-default-view';
   center: MapCoordinate;
   zoom: number;
 }
 
-export interface MapViewportAreaChangeCommand {
+interface MapViewportAreaChangeCommand {
   type: 'emit-area-change';
   center: MapCoordinate;
 }
@@ -31,7 +31,7 @@ export type MapViewportCommand =
   | MapViewportDefaultCommand
   | MapViewportAreaChangeCommand;
 
-export type MapViewportEvent =
+type MapViewportEvent =
   | {
       type: 'scene-updated';
       snapshot: MapViewportSceneSnapshot;
@@ -44,7 +44,7 @@ export type MapViewportEvent =
       center: MapCoordinate;
     };
 
-export const mapViewportDefaults = {
+const mapViewportDefaults = {
   defaultView: {
     center: {
       latitude: -19.916342,

@@ -1,7 +1,7 @@
 import L from 'leaflet';
 
 export type MapTheme = 'light' | 'dark';
-export type MapBaseProvider = 'carto' | 'openstreetmap';
+type MapBaseProvider = 'carto' | 'openstreetmap';
 
 export interface MapBaseLayerOptions {
   cartoApiKey?: string;

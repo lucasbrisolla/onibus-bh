@@ -3,22 +3,22 @@ import { fetchStopPredictions } from './apiClient';
 import { findAlertMatch } from '../domain/alertRules';
 import type { AlertMatch, AlertSettings, Prediction, StopIdentity } from '../domain/types';
 
-export const PREDICTION_POLL_INTERVAL_MS = 10_000;
-export const PREDICTION_MAX_BACKOFF_MS = 60_000;
+const PREDICTION_POLL_INTERVAL_MS = 10_000;
+const PREDICTION_MAX_BACKOFF_MS = 60_000;
 /** Depois disso a previsão guardada engana mais do que ajuda. */
 export const PREDICTION_STALE_LIMIT_MS = 3 * 60_000;
 
 const INITIAL_STATUS = 'Configure uma parada e ative o monitoramento.';
 const REQUEST_STATUS = 'Consultando previsões...';
 
-export interface ArrivalNotification {
+interface ArrivalNotification {
   id: string;
   lineCode: string;
   minutes: number;
   destination: string;
 }
 
-export interface PredictionMonitorClock {
+interface PredictionMonitorClock {
   now(): Date;
 }
 
@@ -27,13 +27,13 @@ export interface PredictionMonitorScheduler {
   cancel(handle: unknown): void;
 }
 
-export interface PredictionMonitorContext {
+interface PredictionMonitorContext {
   predictions: Prediction[];
   selectedPrediction: Prediction | null;
   settings: AlertSettings;
 }
 
-export interface PredictionMonitorState {
+interface PredictionMonitorState {
   settings: AlertSettings;
   predictions: Prediction[];
   selectedPredictionId: string | null;

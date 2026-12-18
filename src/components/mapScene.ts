@@ -13,7 +13,7 @@ export interface MapBounds {
   northEast: MapCoordinate;
 }
 
-export interface MapSceneLabel {
+interface MapSceneLabel {
   text: string;
   secondaryText?: string;
   permanent: boolean;
@@ -33,7 +33,7 @@ export interface MapSceneStop {
   label: MapSceneLabel | null;
 }
 
-export interface MapSceneLocation {
+interface MapSceneLocation {
   coordinate: MapCoordinate;
   markerTitle: string;
   popup: MapScenePopup;
@@ -51,12 +51,12 @@ export interface MapSceneRouteLayer {
   weight: number;
 }
 
-export interface MapSceneRoute {
+interface MapSceneRoute {
   coordinates: readonly MapCoordinate[];
   layers: readonly MapSceneRouteLayer[];
 }
 
-export interface MapSceneVehicle {
+interface MapSceneVehicle {
   source: Vehicle;
   coordinate: MapCoordinate;
   markerTitle: string;

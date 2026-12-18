@@ -9,7 +9,7 @@ import {
   type MobilibusStopsStatus,
 } from '../domain/mobilibusTypes';
 
-export interface MobilibusCatalogState {
+interface MobilibusCatalogState {
   stops: MobilibusStop[];
   stopsStatus: MobilibusStopsStatus;
   stopsError: string | null;
@@ -21,14 +21,14 @@ export interface MobilibusCatalogState {
   isSelectedStopFavorite: boolean;
 }
 
-export type MobilibusStopsFetcher = (
+type MobilibusStopsFetcher = (
   projectId: number,
   tile: MobilibusMapTile,
 ) => Promise<MobilibusStop[]>;
 
-export type MobilibusDeparturesFetcher = (stop: MobilibusStop) => Promise<MobilibusStopDepartures>;
+type MobilibusDeparturesFetcher = (stop: MobilibusStop) => Promise<MobilibusStopDepartures>;
 
-export interface MobilibusFavoriteStore {
+interface MobilibusFavoriteStore {
   load(): MobilibusStop[];
   save(favorites: MobilibusStop[]): void;
 }

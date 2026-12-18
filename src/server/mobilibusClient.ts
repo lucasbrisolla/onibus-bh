@@ -21,11 +21,11 @@ import {
 } from './errors.js';
 import { createCircuitBreaker } from './circuitBreaker.js';
 
-export const MOBILIBUS_BASE_URL = 'https://ss7u5urlxs.singularcdn.net.br/api/';
-export const MOBILIBUS_CATALOG_CACHE_TTL_MS = 30 * 60 * 1000;
-export const MOBILIBUS_TIMETABLE_CACHE_TTL_MS = 5 * 60 * 1000;
-export const MOBILIBUS_STOPS_CACHE_TTL_MS = 30 * 60 * 1000;
-export const MOBILIBUS_DEPARTURES_CACHE_TTL_MS = 15 * 1000;
+const MOBILIBUS_BASE_URL = 'https://ss7u5urlxs.singularcdn.net.br/api/';
+const MOBILIBUS_CATALOG_CACHE_TTL_MS = 30 * 60 * 1000;
+const MOBILIBUS_TIMETABLE_CACHE_TTL_MS = 5 * 60 * 1000;
+const MOBILIBUS_STOPS_CACHE_TTL_MS = 30 * 60 * 1000;
+const MOBILIBUS_DEPARTURES_CACHE_TTL_MS = 15 * 1000;
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 
@@ -40,7 +40,7 @@ export type MobilibusHttpTransport = (
   init: RequestInit,
 ) => Promise<MobilibusHttpResponse>;
 
-export interface MobilibusClock {
+interface MobilibusClock {
   now(): number;
 }
 

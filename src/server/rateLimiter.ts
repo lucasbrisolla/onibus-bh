@@ -1,5 +1,5 @@
-export const RATE_LIMIT_MAX_REQUESTS = 300;
-export const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 300;
+const RATE_LIMIT_WINDOW_MS = 60_000;
 
 export interface RateLimiter {
   /** Segundos a esperar, ou `null` quando o pedido pode seguir. */

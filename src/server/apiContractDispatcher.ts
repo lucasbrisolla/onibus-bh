@@ -8,7 +8,7 @@ import type {
 } from '../domain/mobilibusTypes.js';
 import { BadRequestError, NotFoundError, toHttpError } from './errors.js';
 
-export type ApiQueryValue = string | readonly string[] | undefined;
+type ApiQueryValue = string | readonly string[] | undefined;
 
 export interface ApiContractRequest {
   method: string | undefined;
