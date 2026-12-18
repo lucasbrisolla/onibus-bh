@@ -29,9 +29,11 @@ import {
   defaultSettings,
   loadFavoriteStops,
   loadMobilibusFavoriteStops,
+  loadSelectedStop,
   loadSettings,
   saveFavoriteStops,
   saveMobilibusFavoriteStops,
+  saveSelectedStop,
   saveSettings,
 } from './services/settingsStore';
 import {
@@ -178,6 +180,10 @@ const stopSelection = createStopSelection({
   favorites: {
     load: loadFavoriteStops,
     save: saveFavoriteStops,
+  },
+  lastStop: {
+    load: loadSelectedStop,
+    save: saveSelectedStop,
   },
   effects: {
     onStopSelected: stop => {

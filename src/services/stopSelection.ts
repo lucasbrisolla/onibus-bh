@@ -7,7 +7,7 @@ import type { FavoriteStop, NearbyStop, StopIdentity } from '../domain/types';
  */
 export type SelectableStop = NearbyStop | FavoriteStop;
 
-export interface StopSelectionState {
+interface StopSelectionState {
   nearbyStops: NearbyStop[];
   favoriteStops: FavoriteStop[];
   searchQuery: string;
@@ -15,12 +15,12 @@ export interface StopSelectionState {
   searchResults: SelectableStop[];
 }
 
-export interface FavoriteStopStore {
+interface FavoriteStopStore {
   load: () => FavoriteStop[];
   save: (favorites: FavoriteStop[]) => void;
 }
 
-export interface StopSelectionEffects {
+interface StopSelectionEffects {
   onStopSelected: (stop: StopIdentity) => void;
 }
 
@@ -28,6 +28,8 @@ export interface StopSelectionDependencies {
   initialNearbyStops: NearbyStop[];
   initialSelectedStopCode: string;
   favorites: FavoriteStopStore;
+  /** Última parada escolhida, para reconhecê-la depois de recarregar a página. */
+  lastStop?: { load: () => SelectableStop | null; save: (stop: SelectableStop) => void };
   effects: StopSelectionEffects;
 }
 
@@ -72,7 +74,7 @@ function distinctStops(stops: SelectableStop[]): SelectableStop[] {
 
 export function createStopSelection(dependencies: StopSelectionDependencies): StopSelection {
   let selectedStopCode = normalizeCode(dependencies.initialSelectedStopCode);
-  let selectedStopSnapshot: SelectableStop | null = null;
+  let selectedStopSnapshot: SelectableStop | null = dependencies.lastStop?.load() ?? null;
 
   let loadedFavorites: FavoriteStop[];
   try {
@@ -186,6 +188,7 @@ export function createStopSelection(dependencies: StopSelectionDependencies): St
     selectedStopSnapshot = cloneStop({ ...stop, code, publicCode });
     state.searchQuery = '';
     refreshDerivedState();
+    dependencies.lastStop?.save(cloneStop(selectedStopSnapshot));
     dependencies.effects.onStopSelected({ code, publicCode });
   }
 

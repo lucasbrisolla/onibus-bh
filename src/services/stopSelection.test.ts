@@ -41,6 +41,22 @@ function createSelection(
 }
 
 describe('createStopSelection', () => {
+  it('recupera depois de recarregar uma parada escolhida fora da área e dos favoritos', () => {
+    let saved: FavoriteStop | null = null;
+    const open = (initialSelectedStopCode: string) =>
+      createStopSelection({
+        initialNearbyStops: [],
+        initialSelectedStopCode,
+        favorites: { load: () => [], save: vi.fn() },
+        lastStop: { load: () => saved, save: stop => (saved = stop) },
+        effects: { onStopSelected: vi.fn() },
+      });
+
+    open('').selectStop(favoriteOutsideArea);
+
+    expect(open(favoriteOutsideArea.code).state.monitoredStop).toEqual(favoriteOutsideArea);
+  });
+
   it('resolve a parada monitorada from nearby, then snapshot, then persisted favorites', () => {
     const selection = createSelection(favoriteOutsideArea.code);
 

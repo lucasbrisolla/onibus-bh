@@ -5,6 +5,7 @@ const STORAGE_KEY = 'onibus-bh-alert-settings';
 const THEME_STORAGE_KEY = 'onibus-bh-theme';
 const FAVORITES_STORAGE_KEY = 'onibus-bh-favorite-stops';
 const MOBILIBUS_FAVORITES_STORAGE_KEY = 'onibus-bh-mobilibus-favorite-stops';
+const SELECTED_STOP_STORAGE_KEY = 'onibus-bh-selected-stop';
 const VALID_VARIANT_FILTERS: BusVariantFilter[] = ['qualquer', 'direto', 'nao-direto'];
 export type ThemeMode = 'light' | 'dark';
 
@@ -234,6 +235,22 @@ function normalizeMobilibusFavoriteStops(value: unknown): MobilibusStop[] {
   }
 
   return favorites;
+}
+
+export function loadSelectedStop(): FavoriteStop | null {
+  try {
+    return normalizeFavoriteStop(JSON.parse(localStorage.getItem(SELECTED_STOP_STORAGE_KEY)!));
+  } catch {
+    return null;
+  }
+}
+
+export function saveSelectedStop(stop: FavoriteStop): void {
+  try {
+    localStorage.setItem(SELECTED_STOP_STORAGE_KEY, JSON.stringify(stop));
+  } catch {
+    // Sem armazenamento, a parada escolhida fica só em memória.
+  }
 }
 
 export function loadMobilibusFavoriteStops(): MobilibusStop[] {

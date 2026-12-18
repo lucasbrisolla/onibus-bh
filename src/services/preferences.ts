@@ -64,6 +64,7 @@ export function createPreferences(options: PreferencesOptions) {
     try {
       window.localStorage.removeItem('onibus-bh-theme');
       window.localStorage.removeItem('onibus-bh-map-monochrome');
+      window.localStorage.removeItem('onibus-bh-selected-stop');
     } catch {
       // A recarga restaura os padrões também quando o armazenamento está indisponível.
     }
