@@ -4,6 +4,7 @@ import {
   mapSceneRenderingPolicy,
   type MapSceneRenderingStrategy,
 } from '../src/components/mapSceneRenderingPolicy';
+import { E2E_ORIGIN } from './server';
 import { mockMapTiles } from './helpers';
 
 const alertSettings = {
@@ -743,7 +744,7 @@ test('uma solicitação de GPS pendente não inicia uma busca após o mapa virar
   context,
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await context.grantPermissions(['geolocation'], { origin: 'http://127.0.0.1:4173' });
+  await context.grantPermissions(['geolocation'], { origin: E2E_ORIGIN });
   await context.addInitScript(
     ({ settings }) => {
       localStorage.setItem('onibus-bh-theme', 'light');
@@ -866,7 +867,7 @@ test('respostas antigas do GPS não substituem a área vigente do mapa', async (
   context,
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await context.grantPermissions(['geolocation'], { origin: 'http://127.0.0.1:4173' });
+  await context.grantPermissions(['geolocation'], { origin: E2E_ORIGIN });
   await context.setGeolocation({ latitude: -19.9162, longitude: -43.9945 });
   await context.addInitScript(
     ({ settings }) => {

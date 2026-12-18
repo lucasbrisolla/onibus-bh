@@ -11,6 +11,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "deps:update": "node scripts/update-dependencies.mjs",
+    "check": "npm run lint && npm test && npm run build",
+    "prepare": "git config core.hooksPath .githooks || true",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --grep-invert @performance",

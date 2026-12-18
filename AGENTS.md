@@ -59,9 +59,10 @@ npm install
 npm run dev
 npm run test:e2e
 npm run test:e2e:performance
-npm run lint
-npm run build
+npm run check
 ```
+
+`npm run check` roda lint, testes unitários e build; o hook de `pre-push` em `.githooks/` o executa antes de cada push.
 
 Atualize dependências com `npm run deps:update`; use `npm run deps:update -- --dry-run` para pré-visualizar atualizações dentro das faixas declaradas.
 
@@ -71,8 +72,7 @@ Após concluir as mudanças, rode a suíte completa `npm run test:e2e`.
 Validação final de trabalho relevante:
 
 ```sh
-npm run lint
-npm run build
+npm run check
 npm run test:e2e
 ```
 
