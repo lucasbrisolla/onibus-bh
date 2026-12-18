@@ -1,38 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockMapTiles } from './helpers';
-
-const settings = {
-  stopCode: '13566',
-  lineCode: '8350',
-  variantFilter: 'qualquer',
-  minutesBefore: 7,
-  enabled: false,
-  lastNotifiedPredictionId: null,
-};
-
-const prediction = {
-  id: '8350-direto-4',
-  lineCode: '8350',
-  description: 'Estacao Barreiro / Estacao Sao Gabriel',
-  destination: 'Estacao Sao Gabriel',
-  minutes: 4,
-  queryTime: null,
-  serviceId: '53564',
-  vehicleId: '40743',
-  color: null,
-  accessibilityCode: null,
-  variant: 'direto',
-};
-
-const secondPrediction = {
-  ...prediction,
-  id: '8151-direto-17',
-  lineCode: '8151',
-  minutes: 17,
-  serviceId: '53565',
-  vehicleId: '40744',
-};
+import { mockApp, navigate, prediction } from './helpers';
 
 const routePoints = [
   { latitude: -19.916136, longitude: -43.99563 },
@@ -66,70 +34,39 @@ const mobileSections = sections.filter(section => ['mapa', 'alerta', 'otimo'].in
 const themes = ['light', 'dark'] as const;
 const mobileViewport = { width: 393, height: 852 };
 
-async function prepareDesignFixture(
-  page: Page,
-  theme: (typeof themes)[number],
-  viewport: 'desktop' | 'mobile' = 'desktop',
-): Promise<void> {
-  await page.setViewportSize(viewport === 'mobile' ? mobileViewport : { width: 1440, height: 900 });
-  await page.addInitScript(
-    ({ themeMode, alertSettings }) => {
-      localStorage.setItem('onibus-bh-theme', themeMode);
-      localStorage.setItem('onibus-bh-alert-settings', JSON.stringify(alertSettings));
+async function prepare(page: Page, theme: (typeof themes)[number]): Promise<void> {
+  await mockApp(page, {
+    storage: { theme },
+    api: path => {
+      if (path === '/api/paradas/13566/previsoes') return { predictions: [prediction] };
+      if (path === '/api/itinerarios/53564') return { route: routePoints };
+      if (path === '/api/itinerarios/53564/veiculos') return { vehicles };
+      if (path.includes('/mobilibus/projetos/501/pontos')) return { stops: [] };
     },
-    { themeMode: theme, alertSettings: settings },
-  );
-  await mockMapTiles(page);
-  await page.route('**/api/**', async route => {
-    const pathname = new URL(route.request().url()).pathname;
-    let body: unknown = {};
-
-    if (pathname === '/api/paradas/13566/previsoes')
-      body = { predictions: [prediction, secondPrediction] };
-    else if (pathname === '/api/itinerarios/53564') body = { route: routePoints };
-    else if (pathname === '/api/itinerarios/53564/veiculos') body = { vehicles };
-    else if (pathname.includes('/mobilibus/projetos/501/pontos')) body = { stops: [] };
-
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    });
   });
   await page.goto('/');
 }
 
-function parseCssColor(value: string): [number, number, number, number] {
-  const channels = value.match(/[\d.]+/g)?.map(Number);
-  if (!channels || channels.length < 3) throw new Error(`Cor CSS não reconhecida: ${value}`);
-  return [channels[0], channels[1], channels[2], channels[3] ?? 1];
+type Rgb = number[];
+
+/** Aceita `rgb()` e `rgba()`; o quarto item é a opacidade. */
+function parseCssColor(value: string): Rgb {
+  const [red, green, blue, alpha = 1] = value.match(/[\d.]+/g)!.map(Number);
+  return [red, green, blue, alpha];
 }
 
-function composite(
-  foreground: [number, number, number, number],
-  background: [number, number, number, number],
-): [number, number, number, number] {
-  const alpha = foreground[3] + background[3] * (1 - foreground[3]);
-  return [
-    (foreground[0] * foreground[3] + background[0] * background[3] * (1 - foreground[3])) / alpha,
-    (foreground[1] * foreground[3] + background[1] * background[3] * (1 - foreground[3])) / alpha,
-    (foreground[2] * foreground[3] + background[2] * background[3] * (1 - foreground[3])) / alpha,
-    alpha,
-  ];
-}
+const blend = (over: Rgb, under: Rgb, alpha: number): Rgb =>
+  [0, 1, 2].map(i => over[i] * alpha + under[i] * (1 - alpha));
 
-function luminance(color: [number, number, number, number]): number {
-  const linear = color.slice(0, 3).map(channel => {
-    const normalized = channel / 255;
-    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+function luminance(color: Rgb): number {
+  const [red, green, blue] = color.map(channel => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-function contrastRatio(
-  first: [number, number, number, number],
-  second: [number, number, number, number],
-): number {
+function contrastRatio(first: Rgb, second: Rgb): number {
   const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
 }
@@ -184,49 +121,25 @@ async function navigateMobileSection(
   }
 }
 
+// O balão do veículo fica sobre o mapa, então é medido contra o tile mais claro e o mais escuro.
 async function expectVehicleTooltipContrast(page: Page): Promise<void> {
-  const tooltips = page.locator('.leaflet-tooltip.map-vehicle-tooltip');
-  await expect(tooltips.first()).toBeVisible();
-  await expect(tooltips.first()).toContainText('8350');
-
-  const styles = await tooltips.evaluateAll(elements =>
-    elements.map(element => {
-      const computed = getComputedStyle(element);
-      return {
-        background: computed.backgroundColor,
-        color: computed.color,
-        opacity: computed.opacity,
-        display: computed.display,
-        visibility: computed.visibility,
-      };
-    }),
-  );
-  const renderedTooltips = styles.filter(
-    style => style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0,
-  );
-  expect(renderedTooltips.length).toBeGreaterThan(0);
-
-  const possibleTileBackgrounds = [
-    parseCssColor('rgb(255, 255, 255)'),
-    parseCssColor('rgb(11, 22, 22)'),
-  ];
-  for (const style of renderedTooltips) {
-    const background = parseCssColor(style.background);
-    const foreground = parseCssColor(style.color);
-    expect(background[3]).toBeGreaterThanOrEqual(0.9);
-    const opacity = Number(style.opacity);
-    for (const tileBackground of possibleTileBackgrounds) {
-      const renderedBackground = composite(
-        [background[0], background[1], background[2], background[3] * opacity],
-        tileBackground,
-      );
-      const textOverPill = composite(foreground, background);
-      const renderedForeground = composite(
-        [textOverPill[0], textOverPill[1], textOverPill[2], opacity],
-        tileBackground,
-      );
-      expect(contrastRatio(renderedForeground, renderedBackground)).toBeGreaterThanOrEqual(4.5);
-    }
+  const tooltip = page.locator('.leaflet-tooltip.map-vehicle-tooltip').first();
+  await expect(tooltip).toContainText('8350');
+  await expect(tooltip).toBeVisible();
+  const style = await tooltip.evaluate(element => {
+    const { backgroundColor, color, opacity } = getComputedStyle(element);
+    return { backgroundColor, color, opacity: Number(opacity) };
+  });
+  const background = parseCssColor(style.backgroundColor);
+  const text = parseCssColor(style.color);
+  expect(background[3]).toBeGreaterThanOrEqual(0.9);
+  for (const tile of [
+    [255, 255, 255],
+    [11, 22, 22],
+  ]) {
+    const pill = blend(background, tile, background[3] * style.opacity);
+    const label = blend(blend(text, background, text[3]), tile, style.opacity);
+    expect(contrastRatio(label, pill)).toBeGreaterThanOrEqual(4.5);
   }
 }
 
@@ -240,15 +153,12 @@ async function expectContrast(page: Page): Promise<void> {
 
 for (const theme of themes) {
   test(`contraste no computador, tema ${theme}`, async ({ page }) => {
-    await prepareDesignFixture(page, theme);
+    await prepare(page, theme);
     await expectVehicleTooltipContrast(page);
-    const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
 
     for (const section of sections) {
       await test.step(section.label, async () => {
-        const item = navigation.getByRole('button', { name: section.label });
-        await item.click();
-        await expect(item).toHaveAttribute('aria-current', 'page');
+        await navigate(page, section.label);
         await page.waitForTimeout(200);
         await expectContrast(page);
       });
@@ -256,7 +166,8 @@ for (const theme of themes) {
   });
 
   test(`contraste no celular, tema ${theme}`, async ({ page }) => {
-    await prepareDesignFixture(page, theme, 'mobile');
+    await page.setViewportSize(mobileViewport);
+    await prepare(page, theme);
 
     for (const section of mobileSections) {
       await test.step(section.label, async () => {

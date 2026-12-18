@@ -13,6 +13,7 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     // No CI usa o Chrome que a máquina do GitHub já traz, sem baixar navegador.
     channel: process.env.CI ? 'chrome' : undefined,
+    viewport: { width: 1440, height: 900 },
     baseURL: E2E_ORIGIN,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
