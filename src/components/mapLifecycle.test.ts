@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import L from 'leaflet';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
